@@ -1,6 +1,8 @@
 import { Component, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { ImageService } from '../../services/image.service';
+import { AuthService } from '../../services/auth.service';
 import { ImageSummary } from '../../models/image.model';
 
 @Component({
@@ -18,12 +20,15 @@ export class UploadComponent {
   uploadProgress = 0;
   errorMessage: string | null = null;
   uploadedImage: ImageSummary | null = null;
+  showAuthModal = false;
 
   readonly maxSizeBytes = 10 * 1024 * 1024; // 10 MB
   readonly allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 
   constructor(
     private readonly imageService: ImageService,
+    private readonly authService: AuthService,
+    private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
   ) {}
 
@@ -91,6 +96,12 @@ export class UploadComponent {
   upload() {
     if (!this.selectedFile || this.isUploading) return;
 
+    // Verificação no front-end de usuário não autenticado
+    if (!this.authService.isAuthenticated()) {
+      this.showAuthModal = true;
+      return;
+    }
+
     this.isUploading = true;
     this.uploadProgress = 0;
     this.errorMessage = null;
@@ -124,6 +135,15 @@ export class UploadComponent {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  goToLogin() {
+    this.showAuthModal = false;
+    this.router.navigate(['/login']);
+  }
+
+  closeAuthModal() {
+    this.showAuthModal = false;
   }
 
   reset() {
