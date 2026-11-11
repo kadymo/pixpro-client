@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ImageSummary, UploadEvent } from '../models/image.model';
+import {ImageResponse, ImageSummary, UploadEvent} from '../models/image.model';
 
 import { HttpHeaders } from '@angular/common/http';
 import { AuthService } from './auth.service';
@@ -56,5 +56,18 @@ export class ImageService {
           }
         }),
       );
+  }
+
+  getAllImages(): Observable<ImageResponse> {
+    const user = this.authService.currentUser;
+    let headers = new HttpHeaders();
+
+    if (user?.token) {
+      headers = headers.set('Authorization', `Bearer ${user.token}`);
+      headers = headers.set('X-User-Id', user.id);
+    }
+
+    return this.http.get<ImageResponse>(this.apiUrl, {headers});
+
   }
 }

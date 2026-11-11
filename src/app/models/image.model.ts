@@ -13,3 +13,15 @@ export interface ImageSummary {
 export type UploadEvent =
   | { type: 'progress'; percent: number }
   | { type: 'completed'; data: ImageSummary };
+
+export type ImageResponse = {
+  items: ImageSummary[];
+  meta: {
+    "page": number,
+    "limit": number,
+    "total": number,
+    "totalPages": number,
+    "hasNext": boolean,
+    "hasPrev": boolean
+  }
+}
