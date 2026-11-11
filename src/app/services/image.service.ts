@@ -6,12 +6,13 @@ import { ImageSummary, UploadEvent } from '../models/image.model';
 
 import { HttpHeaders } from '@angular/common/http';
 import { AuthService } from './auth.service';
+import {baseURL} from '../utils';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ImageService {
-  private readonly apiUrl = `http://localhost:3000/api/images`;
+  private readonly apiUrl = baseURL("images");
 
   constructor(
     private readonly http: HttpClient,
