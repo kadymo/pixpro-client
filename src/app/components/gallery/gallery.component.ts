@@ -1,14 +1,17 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  computed,
+  computed, DestroyRef, inject,
   signal,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
 
-import { ImageSummary } from '../../models/image.model';
+import {ImageResponse, ImageSummary} from '../../models/image.model';
 import { GalleryStateComponent } from './gallery-state.component';
 import { ImagePreviewComponent } from './image-preview.component';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize } from 'rxjs';
+import {ImageService} from '../../services/image.service';
 
 type ViewMode = 'grid' | 'list';
 type ImageStatus = ImageSummary['status'];
@@ -110,7 +113,16 @@ const MOCK_IMAGES: ImageSummary[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GalleryComponent {
-  readonly images = signal<ImageSummary[]>([...MOCK_IMAGES]);
+  private readonly imageService = inject(ImageService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pageSize = 20;
+  private requestedPage = 1;
+
+  readonly images = signal<ImageSummary[]>([]);
+  readonly loading = signal(false);
+  readonly meta = signal<ImageResponse['meta'] | null>(null);
+  readonly status = signal<ImageStatus | undefined>(undefined);
+  readonly statuses = Object.keys(STATUS_LABELS) as ImageStatus[];
   readonly viewMode = signal<ViewMode>('grid');
   readonly search = signal('');
   readonly error = signal<string | null>(null);
@@ -130,6 +142,44 @@ export class GalleryComponent {
   readonly statusLabels = STATUS_LABELS;
   readonly statusClasses = STATUS_CLASSES;
 
+  constructor() {
+    this.loadImages();
+  }
+
+  loadImages(page = this.requestedPage): void {
+    if (this.loading()) return;
+
+    this.requestedPage = page;
+    this.loading.set(true);
+    this.error.set(null);
+    this.images.set([]);
+    this.meta.set(null);
+    this.selectedImage.set(null);
+    this.brokenThumbnails.set(new Set<string>());
+
+    this.imageService
+      .getAllImages(page, this.pageSize, this.status())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.loading.set(false)),
+      )
+      .subscribe({
+        next: ({ items, meta }) => {
+          this.images.set(items);
+          this.meta.set(meta);
+        },
+        error: () => {
+          this.error.set(
+            'Não foi possível carregar suas imagens. Tente novamente.',
+          );
+        },
+      });
+  }
+
+  setStatus(value: string): void {
+    this.status.set(this.statuses.find((status) => status === value));
+    this.loadImages(1);
+  }
   setSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
   }
@@ -153,24 +203,4 @@ export class GalleryComponent {
     return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   }
 
-  // Métodos temporários para testar os estados da página.
-  restoreMock(): void {
-    this.images.set([...MOCK_IMAGES]);
-    this.search.set('');
-    this.error.set(null);
-    this.selectedImage.set(null);
-    this.brokenThumbnails.set(new Set());
-  }
-
-  simulateEmpty(): void {
-    this.images.set([]);
-    this.search.set('');
-    this.error.set(null);
-    this.selectedImage.set(null);
-  }
-
-  simulateError(): void {
-    this.error.set('Não foi possível carregar suas imagens. Tente novamente.');
-    this.selectedImage.set(null);
-  }
 }

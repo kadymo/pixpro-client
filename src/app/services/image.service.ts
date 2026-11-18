@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
+import {HttpClient, HttpEvent, HttpEventType, HttpParams} from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {ImageResponse, ImageSummary, UploadEvent} from '../models/image.model';
@@ -58,16 +58,23 @@ export class ImageService {
       );
   }
 
-  getAllImages(): Observable<ImageResponse> {
-    const user = this.authService.currentUser;
-    let headers = new HttpHeaders();
+  getAllImages(
+    page = 1,
+    limit = 20,
+    status?: ImageSummary['status'],
+  ): Observable<ImageResponse> {
+    const token = this.authService.currentUser?.token;
 
-    if (user?.token) {
-      headers = headers.set('Authorization', `Bearer ${user.token}`);
-      headers = headers.set('X-User-Id', user.id);
+    const headers = token
+      ? new HttpHeaders().set('Authorization', `Bearer ${token}`)
+      : new HttpHeaders();
+
+    let params = new HttpParams().set('page', page).set('limit', limit);
+
+    if (status) {
+      params = params.set('status', status);
     }
 
-    return this.http.get<ImageResponse>(this.apiUrl, {headers});
-
+    return this.http.get<ImageResponse>(this.apiUrl, { headers, params });
   }
 }
