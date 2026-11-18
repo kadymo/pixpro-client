@@ -2,13 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { User, LoginDto, RegisterDto, AuthResponse } from '../models/auth.model';
+import {baseURL} from '../utils';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   private readonly storageKey = 'pixpro_auth_user';
-  private readonly apiUrl = 'http://localhost:3000/api/auth';
+  private readonly apiUrl = baseURL("auth");
 
   private readonly currentUserSubject = new BehaviorSubject<User | null>(
     this.loadUserFromStorage(),
