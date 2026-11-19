@@ -3,7 +3,9 @@
   "version": "0.0.0",
   "scripts": {
     "ng": "ng",
-    "start": "ng serve",
+    "generate:api": "node scripts/generate-openapi-client.mjs",
+    "prebuild": "npm run generate:api",
+    "start": "npm run generate:api && ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
