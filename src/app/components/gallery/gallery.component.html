@@ -1,0 +1,235 @@
+<section class="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+  <h1 class="text-xl font-semibold tracking-tight text-neutral-900">
+    Minhas imagens
+  </h1>
+
+  <div class="flex flex-wrap items-end gap-4">
+    <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
+      <span class="text-sm font-medium text-neutral-700">Nome do arquivo</span>
+      <input
+        type="search"
+        placeholder="Buscar nesta página"
+        [value]="search()"
+        (input)="setSearch($event)"
+        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900"
+      />
+    </label>
+
+    <label class="flex flex-col gap-1.5">
+      <span class="text-sm font-medium text-neutral-700">Status</span>
+      <select
+        #statusSelect
+        [value]="status() ?? ''"
+        [disabled]="loading()"
+        (change)="setStatus(statusSelect.value)"
+        class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 disabled:opacity-50"
+      >
+        <option value="">Todos os status</option>
+        @for (option of statuses; track option) {
+          <option [value]="option">{{ statusLabels[option] }}</option>
+        }
+      </select>
+    </label>
+
+    <div
+      role="group"
+      aria-label="Modo de visualização"
+      class="inline-flex rounded-lg border border-neutral-200 bg-white p-1"
+    >
+      <button
+        type="button"
+        [attr.aria-pressed]="viewMode() === 'grid'"
+        [class.bg-neutral-100]="viewMode() === 'grid'"
+        (click)="viewMode.set('grid')"
+        class="rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+      >
+        Grade
+      </button>
+      <button
+        type="button"
+        [attr.aria-pressed]="viewMode() === 'list'"
+        [class.bg-neutral-100]="viewMode() === 'list'"
+        (click)="viewMode.set('list')"
+        class="rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+      >
+        Lista
+      </button>
+    </div>
+  </div>
+
+  <div [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p
+        role="status"
+        class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600"
+      >
+        Carregando imagens...
+      </p>
+    } @else if (error()) {
+      <div class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-6">
+        <p role="alert" class="text-sm text-red-700">{{ error() }}</p>
+        <button
+          type="button"
+          (click)="loadImages()"
+          class="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+        >
+          Tentar novamente
+        </button>
+      </div>
+    } @else if (images().length === 0) {
+      <p class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
+        @if (status()) {
+          Nenhuma imagem com esse status nesta página.
+        } @else {
+          Nenhuma imagem para exibir nesta página.
+        }
+      </p>
+    } @else if (filteredImages().length === 0) {
+      <p class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
+        Nenhum arquivo desta página corresponde à busca.
+      </p>
+    } @else {
+      <ul
+        [class]="viewMode() === 'grid'
+          ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+          : 'space-y-3'"
+      >
+        @for (image of filteredImages(); track image.id) {
+          <li class="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+            <button
+              type="button"
+              (click)="openImage(image); previewDialog.showModal()"
+              class="group w-full text-left hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900"
+              [class]="viewMode() === 'list' ? 'flex items-center gap-4 p-3' : 'block'"
+            >
+              <div
+                class="overflow-hidden bg-neutral-100"
+                [class]="viewMode() === 'grid'
+                  ? 'aspect-[4/3] w-full'
+                  : 'h-16 w-20 shrink-0 rounded-lg sm:h-20 sm:w-28'"
+              >
+                @if (image.thumbnailUrl && !brokenThumbnails().has(image.id)) {
+                  <img
+                    [src]="image.thumbnailUrl"
+                    alt=""
+                    loading="lazy"
+                    (error)="markThumbnailAsBroken(image.id)"
+                    class="h-full w-full object-cover"
+                  />
+                } @else {
+                  <span class="flex h-full items-center justify-center px-2 text-center text-xs text-neutral-500">
+                    Sem miniatura
+                  </span>
+                }
+              </div>
+
+              <div
+                class="min-w-0 flex-1 space-y-2"
+                [class.p-4]="viewMode() === 'grid'"
+              >
+                <p class="truncate text-sm font-semibold text-neutral-900"
+                   [title]="image.originalFilename">
+                  {{ image.originalFilename }}
+                </p>
+
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-600">
+                  <span>{{ formatBytes(image.sizeBytes) }}</span>
+                  <time [attr.datetime]="image.createdAt">
+                    {{ image.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </time>
+                </div>
+
+                <span
+                  class="inline-flex rounded-full border px-2 py-0.5 text-xs font-medium"
+                  [class]="statusClasses[image.status]"
+                >
+                  {{ statusLabels[image.status] }}
+                </span>
+              </div>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @if (meta(); as pagination) {
+    @if (pagination.totalPages > 0) {
+      <nav
+        aria-label="Paginação da galeria"
+        class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4"
+      >
+        <button
+          type="button"
+          [disabled]="!pagination.hasPrev"
+          (click)="loadImages(pagination.page - 1)"
+          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+        >
+          Anterior
+        </button>
+
+        <span class="text-sm text-neutral-600">
+          Página {{ pagination.page }} de {{ pagination.totalPages }}
+        </span>
+
+        <button
+          type="button"
+          [disabled]="!pagination.hasNext"
+          (click)="loadImages(pagination.page + 1)"
+          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+        >
+          Próxima
+        </button>
+      </nav>
+    }
+  }
+
+  <dialog
+    #previewDialog
+    aria-labelledby="gallery-preview-title"
+    (close)="closeImage()"
+    class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/60"
+  >
+    <div class="flex items-center justify-between gap-4 border-b border-neutral-200 p-4">
+      <h2
+        id="gallery-preview-title"
+        class="min-w-0 truncate text-sm font-semibold text-neutral-900"
+      >
+        {{ selectedImage()?.originalFilename ?? 'Prévia da imagem' }}
+      </h2>
+
+      <button
+        type="button"
+        autofocus
+        (click)="previewDialog.close()"
+        class="shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+      >
+        Fechar
+      </button>
+    </div>
+
+    @if (selectedImage(); as image) {
+      <div class="bg-neutral-100 p-4">
+        <img
+          [src]="image.url"
+          [alt]="image.originalFilename"
+          class="mx-auto max-h-[65dvh] max-w-full object-contain"
+        />
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+        <span class="text-sm text-neutral-600">
+          {{ image.mimeType }} · {{ formatBytes(image.sizeBytes) }}
+        </span>
+        <a
+          [href]="image.url"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-sm font-medium text-blue-700 underline underline-offset-4"
+        >
+          Abrir original
+        </a>
+      </div>
+    }
+  </dialog>
+</section>

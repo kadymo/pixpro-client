@@ -1,17 +1,18 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http';
+import {HttpClient, HttpEvent, HttpEventType, HttpParams} from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { ImageSummary, UploadEvent } from '../models/image.model';
+import {ImageResponse, ImageSummary, UploadEvent} from '../models/image.model';
 
 import { HttpHeaders } from '@angular/common/http';
 import { AuthService } from './auth.service';
+import {baseURL} from '../utils';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ImageService {
-  private readonly apiUrl = `http://localhost:3000/api/images`;
+  private readonly apiUrl = baseURL("images");
 
   constructor(
     private readonly http: HttpClient,
@@ -55,5 +56,25 @@ export class ImageService {
           }
         }),
       );
+  }
+
+  getAllImages(
+    page = 1,
+    limit = 20,
+    status?: ImageSummary['status'],
+  ): Observable<ImageResponse> {
+    const token = this.authService.currentUser?.token;
+
+    const headers = token
+      ? new HttpHeaders().set('Authorization', `Bearer ${token}`)
+      : new HttpHeaders();
+
+    let params = new HttpParams().set('page', page).set('limit', limit);
+
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    return this.http.get<ImageResponse>(this.apiUrl, { headers, params });
   }
 }
