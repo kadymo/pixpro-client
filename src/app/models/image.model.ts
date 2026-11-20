@@ -1,9 +1,21 @@
+export type ImageStatus = 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+
+export const IMAGE_STATUS_LABELS: Record<ImageStatus, string> = {
+  UPLOADED: 'Enviada',
+  QUEUED: 'Na fila',
+  PROCESSING: 'Processando',
+  COMPLETED: 'Concluída',
+  FAILED: 'Falhou',
+};
+
+export const TERMINAL_IMAGE_STATUSES: readonly ImageStatus[] = ['COMPLETED', 'FAILED'];
+
 export interface ImageSummary {
   id: string;
   originalFilename: string;
   mimeType: string;
   sizeBytes: number;
-  status: 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+  status: ImageStatus;
   projectId: string | null;
   url: string;
   thumbnailUrl: string;

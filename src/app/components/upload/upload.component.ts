@@ -1,14 +1,22 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ImageService } from '../../services/image.service';
 import { AuthService } from '../../services/auth.service';
-import { ImageSummary } from '../../models/image.model';
+import {
+  IMAGE_STATUS_LABELS, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES,
+} from '../../models/image.model';
+import { ImageSourcePipe } from '../../services/image-source.pipe';
+import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+
+const processingOrder: readonly ImageStatus[] = ['UPLOADED', 'QUEUED', 'PROCESSING', 'COMPLETED'];
 
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RouterLink, ImageSourcePipe, StatusBadgeComponent],
   templateUrl: './upload.component.html',
   styleUrls: ['./upload.component.css'],
 })
@@ -21,6 +29,13 @@ export class UploadComponent {
   errorMessage: string | null = null;
   uploadedImage: ImageSummary | null = null;
   showAuthModal = false;
+  isTrackingStatus = false;
+
+  readonly processingSteps = processingOrder.slice(1);
+  readonly statusLabels = IMAGE_STATUS_LABELS;
+  private readonly destroyRef = inject(DestroyRef);
+  private uploadSub?: Subscription;
+  private statusSub?: Subscription;
 
   readonly maxSizeBytes = 10 * 1024 * 1024; // 10 MB
   readonly allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -30,7 +45,14 @@ export class UploadComponent {
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
-  ) {}
+  ) {
+    this.authService.currentUser$.pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(() => {
+      this.reset();
+      this.cdr.markForCheck();
+    });
+  }
 
   onDragOver(event: DragEvent) {
     event.preventDefault();
@@ -63,6 +85,9 @@ export class UploadComponent {
   }
 
   handleFileSelection(file: File) {
+    if (this.isUploading) return;
+    this.statusSub?.unsubscribe();
+    this.isTrackingStatus = false;
     this.errorMessage = null;
     this.uploadedImage = null;
 
@@ -87,6 +112,7 @@ export class UploadComponent {
     // Gerar pré-visualização instantânea
     const reader = new FileReader();
     reader.onload = () => {
+      if (this.selectedFile !== file) return;
       this.previewUrl = reader.result as string;
       this.cdr.markForCheck();
     };
@@ -106,7 +132,9 @@ export class UploadComponent {
     this.uploadProgress = 0;
     this.errorMessage = null;
 
-    this.imageService.upload(this.selectedFile).subscribe({
+    this.uploadSub = this.imageService.upload(this.selectedFile).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: (event) => {
         if (event.type === 'progress') {
           this.uploadProgress = event.percent;
@@ -116,6 +144,7 @@ export class UploadComponent {
           this.uploadedImage = event.data;
           this.selectedFile = null;
           this.previewUrl = null;
+          this.trackStatus(event.data);
         }
         this.cdr.markForCheck();
       },
@@ -137,6 +166,38 @@ export class UploadComponent {
     });
   }
 
+  private trackStatus(image: ImageSummary): void {
+    this.statusSub?.unsubscribe();
+    if (TERMINAL_IMAGE_STATUSES.includes(image.status)) return;
+
+    this.isTrackingStatus = true;
+    const finish = () => {
+      this.isTrackingStatus = false;
+      this.cdr.markForCheck();
+    };
+    this.statusSub = this.imageService.watchStatus(image.id).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: (status) => {
+        if (this.uploadedImage?.id === image.id) {
+          this.uploadedImage = { ...this.uploadedImage, status };
+          this.cdr.markForCheck();
+        }
+      },
+      error: finish,
+      complete: finish,
+    });
+  }
+
+  stepState(step: ImageStatus): 'pending' | 'current' | 'done' | 'failed' {
+    const status = this.uploadedImage?.status ?? 'UPLOADED';
+    const position = processingOrder.indexOf(status === 'FAILED' ? 'PROCESSING' : status);
+    const stepPosition = processingOrder.indexOf(step);
+    if (stepPosition < position || status === 'COMPLETED') return 'done';
+    if (stepPosition > position) return 'pending';
+    return status === 'FAILED' ? 'failed' : 'current';
+  }
+
   goToLogin() {
     this.showAuthModal = false;
     this.router.navigate(['/login']);
@@ -147,6 +208,9 @@ export class UploadComponent {
   }
 
   reset() {
+    this.uploadSub?.unsubscribe();
+    this.statusSub?.unsubscribe();
+    this.isTrackingStatus = false;
     this.selectedFile = null;
     this.previewUrl = null;
     this.errorMessage = null;

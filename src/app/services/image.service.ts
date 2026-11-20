@@ -1,23 +1,23 @@
+import { HttpClient, HttpErrorResponse, HttpEvent, HttpEventType, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import {HttpClient, HttpEvent, HttpEventType, HttpParams} from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
-import {ImageResponse, ImageSummary, UploadEvent} from '../models/image.model';
-
-import { HttpHeaders } from '@angular/common/http';
+import {
+  EMPTY, Observable, catchError, distinctUntilChanged, exhaustMap, map, of,
+  switchMap, takeUntil, takeWhile, throwError, timeout, timer,
+} from 'rxjs';
+import {
+  ImageResponse, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES, UploadEvent,
+} from '../models/image.model';
+import { baseURL } from '../utils';
 import { AuthService } from './auth.service';
-import {baseURL} from '../utils';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class ImageService {
-  private readonly apiUrl = baseURL("images");
+  private readonly apiUrl = baseURL('images');
 
   constructor(
     private readonly http: HttpClient,
     private readonly authService: AuthService,
-  ) { }
+  ) {}
 
   upload(file: File, projectId?: string): Observable<UploadEvent> {
     const formData = new FormData();
@@ -26,16 +26,9 @@ export class ImageService {
       formData.append('projectId', projectId);
     }
 
-    let headers = new HttpHeaders();
-    const user = this.authService.currentUser;
-    if (user?.token) {
-      headers = headers.set('Authorization', `Bearer ${user.token}`);
-      headers = headers.set('X-User-Id', user.id);
-    }
-
     return this.http
       .post<ImageSummary>(this.apiUrl, formData, {
-        headers,
+        headers: this.authHeaders(),
         reportProgress: true,
         observe: 'events',
       })
@@ -48,33 +41,74 @@ export class ImageService {
               return { type: 'progress', percent };
             }
             case HttpEventType.Response: {
-              return { type: 'completed', data: event.body as ImageSummary };
+              if (!event.body) throw new Error('Resposta de upload vazia.');
+              return { type: 'completed', data: event.body };
             }
-            default: {
+            default:
               return { type: 'progress', percent: 0 };
-            }
           }
         }),
       );
   }
 
-  getAllImages(
-    page = 1,
-    limit = 20,
-    status?: ImageSummary['status'],
-  ): Observable<ImageResponse> {
-    const token = this.authService.currentUser?.token;
-
-    const headers = token
-      ? new HttpHeaders().set('Authorization', `Bearer ${token}`)
-      : new HttpHeaders();
-
+  getAllImages(page = 1, limit = 20, status?: ImageStatus): Observable<ImageResponse> {
     let params = new HttpParams().set('page', page).set('limit', limit);
+    if (status) params = params.set('status', status);
+    return this.http.get<ImageResponse>(this.apiUrl, { headers: this.authHeaders(), params });
+  }
 
-    if (status) {
-      params = params.set('status', status);
-    }
+  watchStatus(id: string): Observable<ImageStatus> {
+    return timer(0, 1000).pipe(
+      exhaustMap(() =>
+        this.http
+          .get<ImageSummary>(`${this.apiUrl}/${encodeURIComponent(id)}/summary`, {
+            headers: this.authHeaders(),
+          })
+          .pipe(
+            timeout({ first: 8000 }),
+            map((image) => image.status),
+            catchError((error: unknown) =>
+              error instanceof HttpErrorResponse && [401, 403].includes(error.status)
+                ? throwError(() => error)
+                : EMPTY,
+            ),
+          ),
+      ),
+      distinctUntilChanged(),
+      takeWhile((status) => !TERMINAL_IMAGE_STATUSES.includes(status), true),
+      takeUntil(timer(5 * 60 * 1000)),
+    );
+  }
 
-    return this.http.get<ImageResponse>(this.apiUrl, { headers, params });
+  imageSource(source: string): Observable<string | null> {
+    const localPrefix = '/api/images/files?';
+    if (!source.startsWith(localPrefix)) return of(source || null);
+
+    const params = new URLSearchParams(source.slice(localPrefix.length));
+    const key = params.get('key');
+    if (!key) return of(null);
+
+    return this.http
+      .get(`${this.apiUrl}/files`, {
+        headers: this.authHeaders(),
+        responseType: 'blob',
+        params: { key },
+      })
+      .pipe(
+        timeout({ first: 8000 }),
+        switchMap((file) => new Observable<string>((observer) => {
+          const url = URL.createObjectURL(file);
+          observer.next(url);
+          return () => URL.revokeObjectURL(url);
+        })),
+        catchError(() => of(null)),
+      );
+  }
+
+  private authHeaders(): HttpHeaders {
+    const token = this.authService.currentUser?.token;
+    return token
+      ? new HttpHeaders({ Authorization: `Bearer ${token}` })
+      : new HttpHeaders();
   }
 }

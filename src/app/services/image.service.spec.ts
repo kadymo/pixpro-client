@@ -1,0 +1,85 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ImageStatus, ImageSummary } from '../models/image.model';
+import { AuthService } from './auth.service';
+import { ImageService } from './image.service';
+
+describe('ImageService', () => {
+  const api = 'http://localhost:3000/api/images';
+  const image: ImageSummary = {
+    id: 'photo', originalFilename: 'foto.png', mimeType: 'image/png', sizeBytes: 32,
+    status: 'UPLOADED', projectId: null, url: '', thumbnailUrl: '',
+    createdAt: '2026-11-19T12:00:00Z',
+  };
+  let service: ImageService;
+  let http: HttpTestingController;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: { currentUser: { token: 'test-token' } } },
+      ],
+    });
+    service = TestBed.inject(ImageService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => http.verify());
+
+  it('espera pela projeção, evita requisições simultâneas e para no estado final', fakeAsync(() => {
+    const seen: ImageStatus[] = [];
+    const complete = jasmine.createSpy('complete');
+    service.watchStatus('photo').subscribe({ next: (status) => seen.push(status), complete });
+    const summary = `${api}/photo/summary`;
+
+    tick(0);
+    const notReady = http.expectOne(summary);
+    expect(notReady.request.headers.get('Authorization')).toBe('Bearer test-token');
+    notReady.flush(null, { status: 404, statusText: 'Not Found' });
+
+    tick(1000);
+    const pending = http.expectOne(summary);
+    tick(1000);
+    http.expectNone(summary);
+    expect(pending.cancelled).toBeFalse();
+    pending.flush({ ...image, status: 'PROCESSING' });
+
+    tick(1000);
+    http.expectOne(summary).flush({ ...image, status: 'COMPLETED' });
+    tick(3000);
+    http.expectNone(summary);
+    expect(seen).toEqual(['PROCESSING', 'COMPLETED']);
+    expect(complete).toHaveBeenCalledTimes(1);
+  }));
+
+  it('usa a lista paginada com o filtro e o token', () => {
+    service.getAllImages(2, 20, 'QUEUED').subscribe();
+    const request = http.expectOne((request) => request.url === api);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
+    expect(request.request.params.get('page')).toBe('2');
+    expect(request.request.params.get('limit')).toBe('20');
+    expect(request.request.params.get('status')).toBe('QUEUED');
+    request.flush({ items: [], meta: { page: 2, limit: 20, total: 0, totalPages: 0, hasNext: false, hasPrev: true } });
+  });
+
+  it('baixa a miniatura local com Bearer e libera a URL temporária', () => {
+    const create = spyOn(URL, 'createObjectURL').and.returnValue('blob:miniatura');
+    const revoke = spyOn(URL, 'revokeObjectURL');
+    const render = jasmine.createSpy('render');
+    const subscription = service.imageSource('/api/images/files?key=user%2Fimage%2Foriginal&thumb=true').subscribe(render);
+
+    const request = http.expectOne((request) => request.url === `${api}/files`);
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
+    expect(request.request.params.get('key')).toBe('user/image/original');
+    const file = new Blob(['imagem'], { type: 'image/png' });
+    request.flush(file);
+
+    expect(create).toHaveBeenCalledOnceWith(file);
+    expect(render).toHaveBeenCalledOnceWith('blob:miniatura');
+    subscription.unsubscribe();
+    expect(revoke).toHaveBeenCalledOnceWith('blob:miniatura');
+  });
+});
