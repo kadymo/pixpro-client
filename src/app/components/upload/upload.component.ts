@@ -1,22 +1,43 @@
-import { ChangeDetectorRef, Component, DestroyRef, inject } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
-import { ImageService } from '../../services/image.service';
-import { AuthService } from '../../services/auth.service';
 import {
-  IMAGE_STATUS_LABELS, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES,
+  ChangeDetectorRef,
+  Component,
+  DestroyRef,
+  inject,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { JobAcceptedResponse } from '../../api/generated/openapi.types';
+import {
+  IMAGE_STATUS_LABELS,
+  ImageStatus,
+  ImageSummary,
+  TERMINAL_IMAGE_STATUSES,
 } from '../../models/image.model';
+import { AuthService } from '../../services/auth.service';
 import { ImageSourcePipe } from '../../services/image-source.pipe';
+import { ImageService } from '../../services/image.service';
+import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
-const processingOrder: readonly ImageStatus[] = ['UPLOADED', 'QUEUED', 'PROCESSING', 'COMPLETED'];
+const processingOrder: readonly ImageStatus[] = [
+  'UPLOADED',
+  'QUEUED',
+  'PROCESSING',
+  'COMPLETED',
+];
 
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule, RouterLink, ImageSourcePipe, StatusBadgeComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    ImageSourcePipe,
+    StatusBadgeComponent,
+    ProcessPanelComponent,
+  ],
   templateUrl: './upload.component.html',
   styleUrls: ['./upload.component.css'],
 })
@@ -29,7 +50,9 @@ export class UploadComponent {
   errorMessage: string | null = null;
   uploadedImage: ImageSummary | null = null;
   showAuthModal = false;
+  showProcessPanel = false;
   isTrackingStatus = false;
+  resultPreviewMode: 'result' | 'original' = 'result';
 
   readonly processingSteps = processingOrder.slice(1);
   readonly statusLabels = IMAGE_STATUS_LABELS;
@@ -46,12 +69,12 @@ export class UploadComponent {
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
   ) {
-    this.authService.currentUser$.pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe(() => {
-      this.reset();
-      this.cdr.markForCheck();
-    });
+    this.authService.currentUser$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.reset();
+        this.cdr.markForCheck();
+      });
   }
 
   onDragOver(event: DragEvent) {
@@ -90,8 +113,8 @@ export class UploadComponent {
     this.isTrackingStatus = false;
     this.errorMessage = null;
     this.uploadedImage = null;
+    this.showProcessPanel = false;
 
-    // Validação de tipo
     if (!this.allowedTypes.includes(file.type)) {
       this.errorMessage = `Tipo de arquivo inválido (${file.type || 'desconhecido'}). Apenas imagens JPEG, PNG e WebP são permitidas.`;
       this.selectedFile = null;
@@ -99,7 +122,6 @@ export class UploadComponent {
       return;
     }
 
-    // Validação de tamanho
     if (file.size > this.maxSizeBytes) {
       this.errorMessage = `O arquivo ultrapassa o limite de 10 MB (tamanho: ${(file.size / (1024 * 1024)).toFixed(2)} MB).`;
       this.selectedFile = null;
@@ -109,7 +131,6 @@ export class UploadComponent {
 
     this.selectedFile = file;
 
-    // Gerar pré-visualização instantânea
     const reader = new FileReader();
     reader.onload = () => {
       if (this.selectedFile !== file) return;
@@ -122,7 +143,6 @@ export class UploadComponent {
   upload() {
     if (!this.selectedFile || this.isUploading) return;
 
-    // Verificação no front-end de usuário não autenticado
     if (!this.authService.isAuthenticated()) {
       this.showAuthModal = true;
       return;
@@ -132,38 +152,69 @@ export class UploadComponent {
     this.uploadProgress = 0;
     this.errorMessage = null;
 
-    this.uploadSub = this.imageService.upload(this.selectedFile).pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (event) => {
-        if (event.type === 'progress') {
-          this.uploadProgress = event.percent;
-        } else if (event.type === 'completed') {
+    this.uploadSub = this.imageService
+      .upload(this.selectedFile)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event) => {
+          if (event.type === 'progress') {
+            this.uploadProgress = event.percent;
+          } else if (event.type === 'completed') {
+            this.isUploading = false;
+            this.uploadProgress = 100;
+            this.uploadedImage = event.data;
+            this.selectedFile = null;
+            this.previewUrl = null;
+            this.trackStatus(event.data);
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
           this.isUploading = false;
-          this.uploadProgress = 100;
-          this.uploadedImage = event.data;
-          this.selectedFile = null;
-          this.previewUrl = null;
-          this.trackStatus(event.data);
-        }
-        this.cdr.markForCheck();
-      },
-      error: (err) => {
-        this.isUploading = false;
-        this.uploadProgress = 0;
+          this.uploadProgress = 0;
 
-        if (err.status === 413) {
-          this.errorMessage = 'Arquivo excede o limite máximo de 10 MB.';
-        } else if (err.status === 415) {
-          this.errorMessage = 'Tipo de mídia não suportado. Envie apenas arquivos JPEG, PNG ou WebP válidos.';
-        } else if (err.error?.message) {
-          this.errorMessage = err.error.message;
-        } else {
-          this.errorMessage = 'Falha no envio da imagem. Verifique a conexão com o servidor.';
-        }
-        this.cdr.markForCheck();
-      },
-    });
+          if (err.status === 413) {
+            this.errorMessage = 'Arquivo excede o limite máximo de 10 MB.';
+          } else if (err.status === 415) {
+            this.errorMessage =
+              'Tipo de mídia não suportado. Envie apenas arquivos JPEG, PNG ou WebP válidos.';
+          } else if (err.error?.message) {
+            this.errorMessage = err.error.message;
+          } else {
+            this.errorMessage =
+              'Falha no envio da imagem. Verifique a conexão com o servidor.';
+          }
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  openProcessPanel(): void {
+    if (!this.uploadedImage) return;
+    this.showProcessPanel = true;
+    this.cdr.markForCheck();
+  }
+
+  closeProcessPanel(): void {
+    this.showProcessPanel = false;
+    this.cdr.markForCheck();
+  }
+
+  onJobCreated(response: JobAcceptedResponse): void {
+    this.showProcessPanel = false;
+    if (!this.uploadedImage) return;
+    const firstJob = response.jobs[0];
+    this.uploadedImage = {
+      ...this.uploadedImage,
+      status: 'QUEUED',
+      latestJobId: firstJob?.jobId ?? response.jobId,
+      modelId: firstJob?.modelId ?? this.uploadedImage.modelId,
+      modelType: firstJob?.modelType ?? this.uploadedImage.modelType,
+      errorMessage: null,
+    };
+    this.resultPreviewMode = 'result';
+    this.trackStatus(this.uploadedImage);
+    this.cdr.markForCheck();
   }
 
   private trackStatus(image: ImageSummary): void {
@@ -175,23 +226,51 @@ export class UploadComponent {
       this.isTrackingStatus = false;
       this.cdr.markForCheck();
     };
-    this.statusSub = this.imageService.watchStatus(image.id).pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
-      next: (status) => {
-        if (this.uploadedImage?.id === image.id) {
-          this.uploadedImage = { ...this.uploadedImage, status };
-          this.cdr.markForCheck();
-        }
-      },
-      error: finish,
-      complete: finish,
-    });
+    this.statusSub = this.imageService
+      .watchStatus(image.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (status) => {
+          if (this.uploadedImage?.id === image.id) {
+            this.uploadedImage = { ...this.uploadedImage, status };
+            if (
+              TERMINAL_IMAGE_STATUSES.includes(status) &&
+              typeof this.imageService.getImageSummary === 'function'
+            ) {
+              this.refreshSummaryDetails(image.id);
+            }
+            this.cdr.markForCheck();
+          }
+        },
+        error: finish,
+        complete: finish,
+      });
+  }
+
+  private refreshSummaryDetails(imageId: string): void {
+    this.imageService
+      .getImageSummary(imageId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (summary) => {
+          if (this.uploadedImage?.id === imageId) {
+            this.uploadedImage = {
+              ...this.uploadedImage,
+              ...summary,
+            };
+            this.resultPreviewMode = summary.resultUrl ? 'result' : 'original';
+            this.cdr.markForCheck();
+          }
+        },
+        error: () => undefined,
+      });
   }
 
   stepState(step: ImageStatus): 'pending' | 'current' | 'done' | 'failed' {
     const status = this.uploadedImage?.status ?? 'UPLOADED';
-    const position = processingOrder.indexOf(status === 'FAILED' ? 'PROCESSING' : status);
+    const position = processingOrder.indexOf(
+      status === 'FAILED' ? 'PROCESSING' : status,
+    );
     const stepPosition = processingOrder.indexOf(step);
     if (stepPosition < position || status === 'COMPLETED') return 'done';
     if (stepPosition > position) return 'pending';
@@ -211,12 +290,14 @@ export class UploadComponent {
     this.uploadSub?.unsubscribe();
     this.statusSub?.unsubscribe();
     this.isTrackingStatus = false;
+    this.showProcessPanel = false;
     this.selectedFile = null;
     this.previewUrl = null;
     this.errorMessage = null;
     this.uploadedImage = null;
     this.uploadProgress = 0;
     this.isUploading = false;
+    this.resultPreviewMode = 'result';
   }
 
   formatBytes(bytes: number): string {

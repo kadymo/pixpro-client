@@ -105,7 +105,7 @@
           : 'space-y-3'"
       >
         @for (image of filteredImages(); track image.id) {
-          <li class="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white">
+          <li class="min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white flex flex-col justify-between">
             <button
               type="button"
               (click)="openImage(image)"
@@ -113,12 +113,12 @@
               [class]="viewMode() === 'list' ? 'flex items-center gap-4 p-3' : 'block'"
             >
               <div
-                class="overflow-hidden bg-neutral-100"
+                class="relative overflow-hidden bg-neutral-100"
                 [class]="viewMode() === 'grid'
                   ? 'aspect-[4/3] w-full'
                   : 'h-16 w-20 shrink-0 rounded-lg sm:h-20 sm:w-28'"
               >
-                @let source = image.thumbnailUrl || image.url;
+                @let source = image.resultUrl || image.thumbnailUrl || image.url;
                 @let thumbnail = source | imageSource | async;
                 @if (thumbnail && brokenThumbnails().get(image.id) !== source) {
                   <img [src]="thumbnail" alt="" loading="lazy"
@@ -127,6 +127,12 @@
                 } @else {
                   <span class="flex h-full items-center justify-center px-2 text-center text-xs text-neutral-500">
                     Sem miniatura
+                  </span>
+                }
+
+                @if (image.resultUrl) {
+                  <span class="absolute top-2 right-2 rounded-md bg-neutral-900/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
+                    Resultado IA
                   </span>
                 }
               </div>
@@ -147,9 +153,36 @@
                   </time>
                 </div>
 
-                <app-status-badge [status]="image.status" />
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <app-status-badge [status]="image.status" />
+                </div>
               </div>
             </button>
+
+            <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-4 py-2.5 bg-neutral-50/50">
+              @if (image.resultUrl) {
+                <button
+                  type="button"
+                  (click)="openImage(image)"
+                  class="text-xs font-medium text-emerald-700 hover:underline"
+                >
+                  Ver resultado
+                </button>
+              } @else {
+                <span class="text-[11px] text-neutral-400">
+                  {{ image.status === 'PROCESSING' || image.status === 'QUEUED' ? 'Em andamento…' : 'Pronta para IA' }}
+                </span>
+              }
+
+              <button
+                type="button"
+                data-testid="open-process-panel-btn"
+                (click)="openProcessPanel(image, $event)"
+                class="rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors"
+              >
+                Processar
+              </button>
+            </div>
           </li>
         }
       </ul>
@@ -193,47 +226,164 @@
     (close)="closeImage()"
     class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/60"
   >
-    <div class="flex items-center justify-between gap-4 border-b border-neutral-200 p-4">
-      <h2
-        id="gallery-preview-title"
-        class="min-w-0 truncate text-sm font-semibold text-neutral-900"
-      >
-        {{ selectedImage()?.originalFilename ?? 'Prévia da imagem' }}
-      </h2>
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 p-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <h2
+          id="gallery-preview-title"
+          class="min-w-0 truncate text-sm font-semibold text-neutral-900"
+        >
+          {{ selectedImage()?.originalFilename ?? 'Prévia da imagem' }}
+        </h2>
+        @if (selectedImage(); as sel) {
+          <app-status-badge [status]="sel.status" />
+        }
+      </div>
 
-      <button
-        type="button"
-        autofocus
-        (click)="previewDialog.close()"
-        class="shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
-      >
-        Fechar
-      </button>
+      <div class="flex items-center gap-2">
+        @if (selectedImage(); as sel) {
+          <button
+            type="button"
+            (click)="openProcessPanel(sel)"
+            class="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
+          >
+            Processar com IA
+          </button>
+        }
+        <button
+          type="button"
+          autofocus
+          (click)="previewDialog.close()"
+          class="shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+        >
+          Fechar
+        </button>
+      </div>
     </div>
 
     @if (selectedImage(); as image) {
       @let original = image.url | imageSource | async;
+      @let processed = (image.resultUrl || '') | imageSource | async;
+
+      <!-- Abas de Alternância Rápida: Resultado IA vs Original -->
+      @if (image.resultUrl) {
+        <div class="flex items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
+          <div class="inline-flex rounded-lg border border-neutral-200 bg-white p-1" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="previewTab() === 'result'"
+              (click)="previewTab.set('result')"
+              [class]="previewTab() === 'result'
+                ? 'rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
+                : 'rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'"
+            >
+              Resultado Processado
+            </button>
+            <button
+              type="button"
+              role="tab"
+              [attr.aria-selected]="previewTab() === 'original'"
+              (click)="previewTab.set('original')"
+              [class]="previewTab() === 'original'
+                ? 'rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
+                : 'rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'"
+            >
+              Original
+            </button>
+          </div>
+
+          @if (image.resultMetadata; as meta) {
+            <div class="flex flex-wrap items-center gap-2 text-xs text-neutral-600">
+              @if (meta.width && meta.height) {
+                <span class="rounded-md bg-white border border-neutral-200 px-2 py-0.5 font-medium">
+                  {{ meta.width }} × {{ meta.height }} px
+                </span>
+              }
+              @if (meta.executionTimeMs !== undefined) {
+                <span class="rounded-md bg-white border border-neutral-200 px-2 py-0.5">
+                  {{ meta.executionTimeMs }} ms
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (image.status === 'FAILED' && image.errorMessage) {
+        <div role="alert" class="m-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700">
+          <strong>Falha no processamento:</strong> {{ image.errorMessage }}
+        </div>
+      }
+
       <div class="bg-neutral-100 p-4">
-        @if (original) {
-          <img [src]="original" [alt]="image.originalFilename"
-            class="mx-auto max-h-[65dvh] max-w-full object-contain" />
+        @if (image.resultUrl && previewTab() === 'result' && processed) {
+          <img
+            [src]="processed"
+            [alt]="'Resultado processado de ' + image.originalFilename"
+            class="mx-auto max-h-[60dvh] max-w-full object-contain"
+          />
+        } @else if (original) {
+          <img
+            [src]="original"
+            [alt]="image.originalFilename"
+            class="mx-auto max-h-[60dvh] max-w-full object-contain"
+          />
         } @else {
           <p class="text-center text-sm text-neutral-600">Imagem indisponível para visualização.</p>
         }
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+      <!-- Resumo de Objetos Detectados (quando modelType = OBJECT_DETECTION) -->
+      @if (image.resultMetadata?.detectedObjects; as detections) {
+        <div class="border-t border-neutral-200 bg-neutral-50/70 px-4 py-3 space-y-2">
+          <h3 class="text-xs font-semibold text-neutral-800">
+            Objetos detectados ({{ detections.length }})
+          </h3>
+          @if (detections.length === 0) {
+            <p class="text-xs text-neutral-500">Nenhum objeto encontrado acima do limiar configurado.</p>
+          } @else {
+            <div class="flex flex-wrap gap-1.5">
+              @for (det of detections; track $index) {
+                <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                  <span>{{ det.class }}</span>
+                  <span class="text-[10px] text-emerald-600">
+                    {{ (det.confidence * 100) | number: '1.0-0' }}%
+                  </span>
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 p-4">
         <span class="text-sm text-neutral-600">
           {{ image.mimeType }} · {{ formatBytes(image.sizeBytes) }}
         </span>
-        @if (original) {
-          <a [href]="original" target="_blank" rel="noopener noreferrer"
-            class="text-sm font-medium text-blue-700 underline underline-offset-4">
-            Abrir original
-          </a>
-        }
+        <div class="flex items-center gap-4">
+          @if (processed) {
+            <a [href]="processed" target="_blank" rel="noopener noreferrer"
+              class="text-sm font-semibold text-emerald-700 underline underline-offset-4">
+              Abrir resultado IA
+            </a>
+          }
+          @if (original) {
+            <a [href]="original" target="_blank" rel="noopener noreferrer"
+              class="text-sm font-medium text-blue-700 underline underline-offset-4">
+              Abrir original
+            </a>
+          }
+        </div>
       </div>
     }
   </dialog>
+
+  @if (processTargetImages(); as targets) {
+    <app-process-panel
+      [images]="targets"
+      (closed)="closeProcessPanel()"
+      (jobCreated)="onJobCreated($event)"
+    />
+  }
   }
 </section>

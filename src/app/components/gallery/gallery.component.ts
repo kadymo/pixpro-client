@@ -1,15 +1,31 @@
-import { AsyncPipe, DatePipe } from '@angular/common';
+import { AsyncPipe, DecimalPipe, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed,
-  inject, signal, viewChild,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
-  EMPTY, Subject, catchError, exhaustMap, map, of, startWith, switchMap,
-  takeWhile, timeout, timer,
+  EMPTY,
+  Subject,
+  catchError,
+  exhaustMap,
+  map,
+  of,
+  startWith,
+  switchMap,
+  takeWhile,
+  timeout,
+  timer,
 } from 'rxjs';
+import { JobAcceptedResponse } from '../../api/generated/openapi.types';
 import {
   IMAGE_STATUS_LABELS,
   ImageResponse,
@@ -18,16 +34,26 @@ import {
   TERMINAL_IMAGE_STATUSES,
 } from '../../models/image.model';
 import { AuthService } from '../../services/auth.service';
-import { ImageService } from '../../services/image.service';
 import { ImageSourcePipe } from '../../services/image-source.pipe';
+import { ImageService } from '../../services/image.service';
+import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
 type ViewMode = 'grid' | 'list';
+type PreviewTab = 'original' | 'result';
 
 @Component({
   selector: 'app-gallery',
   standalone: true,
-  imports: [AsyncPipe, DatePipe, RouterLink, ImageSourcePipe, StatusBadgeComponent],
+  imports: [
+    AsyncPipe,
+    DatePipe,
+    DecimalPipe,
+    RouterLink,
+    ImageSourcePipe,
+    StatusBadgeComponent,
+    ProcessPanelComponent,
+  ],
   templateUrl: './gallery.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,9 +61,13 @@ export class GalleryComponent {
   private readonly imageService = inject(ImageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly previewDialog = viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
+  private readonly previewDialog =
+    viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
   private readonly pageSize = 20;
-  private readonly pageRequests = new Subject<number>();
+  private readonly pageRequests = new Subject<{
+    page: number;
+    preserveExisting: boolean;
+  }>();
   private requestedPage = 1;
 
   readonly images = signal<ImageSummary[]>([]);
@@ -51,67 +81,99 @@ export class GalleryComponent {
   readonly error = signal<string | null>(null);
   readonly loginMessage = signal<string | null>(null);
   readonly selectedImage = signal<ImageSummary | null>(null);
+  readonly previewTab = signal<PreviewTab>('result');
+  readonly processTargetImages = signal<ImageSummary[] | null>(null);
   readonly brokenThumbnails = signal(new Map<string, string>());
 
   readonly filteredImages = computed(() => {
     const query = this.search().trim().toLowerCase();
-    return this.images().filter((image) => image.originalFilename.toLowerCase().includes(query));
+    return this.images().filter((image) =>
+      image.originalFilename.toLowerCase().includes(query),
+    );
   });
 
   constructor() {
-    this.auth.currentUser$.pipe(
-      switchMap((user) => {
-        this.requestedPage = 1;
-        this.status.set(undefined);
-        this.search.set('');
-        this.clearPage();
-        this.loginMessage.set(user?.token ? null : 'Entre para ver suas imagens.');
-        return user?.token
-          ? this.pageRequests.pipe(startWith(1), switchMap((page) => this.watchPage(page)))
-          : EMPTY;
-      }),
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe((result) => {
-      this.loading.set(false);
-      if (result.kind === 'expired') {
-        this.clearPage();
-        this.loginMessage.set('Sua sessão expirou. Entre novamente para ver suas imagens.');
-        return;
-      }
-      if (result.kind === 'error') {
-        this.error.set('Não foi possível atualizar suas imagens. Tentando novamente…');
-        return;
-      }
+    this.auth.currentUser$
+      .pipe(
+        switchMap((user) => {
+          this.requestedPage = 1;
+          this.status.set(undefined);
+          this.search.set('');
+          this.clearPage();
+          this.loginMessage.set(
+            user?.token ? null : 'Entre para ver suas imagens.',
+          );
+          return user?.token
+            ? this.pageRequests.pipe(
+                startWith({ page: 1, preserveExisting: false }),
+                switchMap(({ page, preserveExisting }) =>
+                  this.watchPage(page, preserveExisting),
+                ),
+              )
+            : EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.loading.set(false);
+        if (result.kind === 'expired') {
+          this.clearPage();
+          this.loginMessage.set(
+            'Sua sessão expirou. Entre novamente para ver suas imagens.',
+          );
+          return;
+        }
+        if (result.kind === 'error') {
+          this.error.set(
+            'Não foi possível atualizar suas imagens. Tentando novamente…',
+          );
+          return;
+        }
 
-      const { items, meta } = result.response;
-      const lastPage = Math.max(meta.totalPages, 1);
-      if (meta.page > lastPage) {
-        this.loadImages(lastPage);
-        return;
-      }
-      this.error.set(null);
-      this.images.set(items);
-      this.meta.set(meta);
-      this.selectedImage.update((selected) =>
-        selected && (items.find((image) => image.id === selected.id) ?? selected),
-      );
-    });
+        const { items, meta } = result.response;
+        const lastPage = Math.max(meta.totalPages, 1);
+        if (meta.page > lastPage) {
+          this.loadImages(lastPage);
+          return;
+        }
+        this.error.set(null);
+        this.images.set(items);
+        this.meta.set(meta);
+        this.selectedImage.update((selected) => {
+          if (!selected) return null;
+          const updated = items.find((image) => image.id === selected.id);
+          if (updated && updated.resultUrl && !selected.resultUrl) {
+            this.previewTab.set('result');
+          }
+          return updated ?? selected;
+        });
+      });
   }
 
-  private watchPage(page: number) {
-    this.clearPage();
-    this.loading.set(true);
+  private watchPage(page: number, preserveExisting = false) {
+    if (!preserveExisting) {
+      this.clearPage();
+      this.loading.set(true);
+    }
     const status = this.status();
 
     return timer(0, 2000).pipe(
-      exhaustMap(() => this.imageService.getAllImages(page, this.pageSize, status).pipe(
-        timeout({ first: 8000 }),
-        map((response) => ({ kind: 'loaded', response }) as const),
-        catchError((error: unknown) => {
-          const expired = error instanceof HttpErrorResponse && [401, 403].includes(error.status);
-          return of(expired ? { kind: 'expired' } as const : { kind: 'error' } as const);
-        }),
-      )),
+      exhaustMap(() =>
+        this.imageService.getAllImages(page, this.pageSize, status).pipe(
+          timeout({ first: 8000 }),
+          map((response) => ({ kind: 'loaded', response }) as const),
+          catchError((error: unknown) => {
+            const expired =
+              error instanceof HttpErrorResponse &&
+              [401, 403].includes(error.status);
+            return of(
+              expired
+                ? ({ kind: 'expired' } as const)
+                : ({ kind: 'error' } as const),
+            );
+          }),
+        ),
+      ),
       takeWhile(
         (result) =>
           result.kind !== 'expired' &&
@@ -138,7 +200,7 @@ export class GalleryComponent {
 
   loadImages(page = this.requestedPage): void {
     this.requestedPage = page;
-    this.pageRequests.next(page);
+    this.pageRequests.next({ page, preserveExisting: false });
   }
 
   setStatus(value: string): void {
@@ -152,6 +214,7 @@ export class GalleryComponent {
 
   openImage(image: ImageSummary): void {
     this.selectedImage.set(image);
+    this.previewTab.set(image.resultUrl ? 'result' : 'original');
     this.previewDialog()?.nativeElement.showModal();
   }
 
@@ -159,6 +222,54 @@ export class GalleryComponent {
     const dialog = this.previewDialog()?.nativeElement;
     if (dialog?.open) dialog.close();
     this.selectedImage.set(null);
+  }
+
+  openProcessPanel(image: ImageSummary, event?: Event): void {
+    event?.stopPropagation();
+    this.processTargetImages.set([image]);
+  }
+
+  closeProcessPanel(): void {
+    this.processTargetImages.set(null);
+  }
+
+  onJobCreated(response: JobAcceptedResponse): void {
+    const queuedIds = new Set(response.jobs.map((j) => j.imageId));
+    const firstJob = response.jobs[0];
+
+    this.images.update((list) =>
+      list.map((img) =>
+        queuedIds.has(img.id)
+          ? {
+              ...img,
+              status: 'QUEUED',
+              latestJobId: firstJob?.jobId ?? response.jobId,
+              modelId: firstJob?.modelId ?? img.modelId,
+              modelType: firstJob?.modelType ?? img.modelType,
+              errorMessage: null,
+            }
+          : img,
+      ),
+    );
+
+    this.selectedImage.update((sel) =>
+      sel && queuedIds.has(sel.id)
+        ? {
+            ...sel,
+            status: 'QUEUED',
+            latestJobId: firstJob?.jobId ?? response.jobId,
+            modelId: firstJob?.modelId ?? sel.modelId,
+            modelType: firstJob?.modelType ?? sel.modelType,
+            errorMessage: null,
+          }
+        : sel,
+    );
+
+    this.processTargetImages.set(null);
+    this.pageRequests.next({
+      page: this.requestedPage,
+      preserveExisting: true,
+    });
   }
 
   markThumbnailAsBroken(id: string, source: string): void {
