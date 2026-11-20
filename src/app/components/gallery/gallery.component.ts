@@ -10,7 +10,13 @@ import {
   EMPTY, Subject, catchError, exhaustMap, map, of, startWith, switchMap,
   takeWhile, timeout, timer,
 } from 'rxjs';
-import { IMAGE_STATUS_LABELS, ImageResponse, ImageStatus, ImageSummary } from '../../models/image.model';
+import {
+  IMAGE_STATUS_LABELS,
+  ImageResponse,
+  ImageStatus,
+  ImageSummary,
+  TERMINAL_IMAGE_STATUSES,
+} from '../../models/image.model';
 import { AuthService } from '../../services/auth.service';
 import { ImageService } from '../../services/image.service';
 import { ImageSourcePipe } from '../../services/image-source.pipe';
@@ -106,7 +112,18 @@ export class GalleryComponent {
           return of(expired ? { kind: 'expired' } as const : { kind: 'error' } as const);
         }),
       )),
-      takeWhile((result) => result.kind !== 'expired', true),
+      takeWhile(
+        (result) =>
+          result.kind !== 'expired' &&
+          !(
+            result.kind === 'loaded' &&
+            result.response.items.length > 0 &&
+            result.response.items.every((item) =>
+              TERMINAL_IMAGE_STATUSES.includes(item.status),
+            )
+          ),
+        true,
+      ),
     );
   }
 
