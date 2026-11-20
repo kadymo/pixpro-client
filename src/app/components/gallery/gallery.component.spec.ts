@@ -1,23 +1,131 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-
+import { HttpErrorResponse } from '@angular/common/http';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
+import { User } from '../../models/auth.model';
+import { ImageResponse, ImageStatus } from '../../models/image.model';
+import { AuthService } from '../../services/auth.service';
+import { ImageService } from '../../services/image.service';
 import { GalleryComponent } from './gallery.component';
 
+const user: User = {
+  id: 'owner', token: 'jwt', name: 'Usuário', email: 'usuario@example.com',
+};
+
+function pageWith(status: ImageStatus, page = 1): ImageResponse {
+  return {
+    items: [{
+      id: 'photo',
+      originalFilename: 'foto.png',
+      mimeType: 'image/png',
+      sizeBytes: 100,
+      status,
+      projectId: null,
+      url: '',
+      thumbnailUrl: '',
+      createdAt: '2026-11-19T12:00:00Z',
+    }],
+    meta: { page, limit: 20, total: 21, totalPages: 2, hasNext: page === 1, hasPrev: page === 2 },
+  };
+}
+
 describe('GalleryComponent', () => {
-  let component: GalleryComponent;
-  let fixture: ComponentFixture<GalleryComponent>;
+  let session: BehaviorSubject<User | null>;
+  let service: jasmine.SpyObj<ImageService>;
 
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [GalleryComponent]
-    })
-    .compileComponents();
+  beforeEach(() => {
+    session = new BehaviorSubject<User | null>(user);
+    service = jasmine.createSpyObj<ImageService>('ImageService', ['getAllImages', 'imageSource']);
+    service.imageSource.and.returnValue(of(null));
+    TestBed.configureTestingModule({
+      imports: [GalleryComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { currentUser$: session.asObservable() } },
+        { provide: ImageService, useValue: service },
+      ],
+    });
+  });
 
-    fixture = TestBed.createComponent(GalleryComponent);
-    component = fixture.componentInstance;
+  it('atualiza o mesmo card e preserva a lista durante falha transitória', fakeAsync(() => {
+    service.getAllImages.and.returnValues(
+      of(pageWith('QUEUED')),
+      throwError(() => new HttpErrorResponse({ status: 503 })),
+      of(pageWith('PROCESSING')),
+      of(pageWith('COMPLETED')),
+    );
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    tick(0);
     fixture.detectChanges();
-  });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
-  });
+    const card = root.querySelector('li');
+    expect(card?.querySelector('[data-status="QUEUED"]')?.textContent).toContain('Na fila');
+
+    tick(2000);
+    fixture.detectChanges();
+    expect(root.querySelector('li')).toBe(card);
+    expect(root.textContent).toContain('Tentando novamente');
+
+    tick(2000);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-status="PROCESSING"]')?.textContent).toContain('Processando');
+
+    tick(2000);
+    fixture.detectChanges();
+    expect(root.querySelector('li')).toBe(card);
+    expect(root.querySelector('[data-status="COMPLETED"]')?.textContent).toContain('Concluída');
+
+    fixture.destroy();
+    tick(2000);
+    expect(service.getAllImages).toHaveBeenCalledTimes(4);
+  }));
+
+  it('troca o filtro e a página sem aceitar a resposta da consulta anterior', fakeAsync(() => {
+    const oldPage = new Subject<ImageResponse>();
+    service.getAllImages.and.returnValues(oldPage, of(pageWith('QUEUED')), of(pageWith('QUEUED', 2)));
+    const fixture = TestBed.createComponent(GalleryComponent);
+    tick(0);
+
+    fixture.componentInstance.setStatus('QUEUED');
+    expect(oldPage.observed).toBeFalse();
+    tick(0);
+    expect(service.getAllImages).toHaveBeenCalledWith(1, 20, 'QUEUED');
+
+    fixture.componentInstance.loadImages(2);
+    tick(0);
+    fixture.detectChanges();
+    expect(service.getAllImages).toHaveBeenCalledWith(2, 20, 'QUEUED');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent?.replace(/\s+/g, ' ')).toContain('Página 2 de 2');
+    fixture.destroy();
+  }));
+
+  it('limpa a conta anterior e para de consultar no logout', fakeAsync(() => {
+    service.getAllImages.and.returnValue(of(pageWith('COMPLETED')));
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const root = fixture.nativeElement as HTMLElement;
+    tick(0);
+    fixture.detectChanges();
+    expect(root.querySelector('[data-status="COMPLETED"]')).not.toBeNull();
+
+    session.next(null);
+    tick(4000);
+    fixture.detectChanges();
+    expect(root.querySelector('li')).toBeNull();
+    expect(root.textContent).toContain('Entre para ver suas imagens');
+    expect(service.getAllImages).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  }));
+
+  it('interrompe o polling e pede login quando a sessão expira', fakeAsync(() => {
+    service.getAllImages.and.returnValue(throwError(() => new HttpErrorResponse({ status: 401 })));
+    const fixture = TestBed.createComponent(GalleryComponent);
+    tick(6000);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Sua sessão expirou');
+    expect(service.getAllImages).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  }));
 });

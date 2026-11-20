@@ -1,29 +1,22 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AppComponent } from './app.component';
+import { routes } from './app.routes';
+import { AuthService } from './services/auth.service';
 
 describe('AppComponent', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
+  it('renderiza a marca e o link da galeria', () => {
+    TestBed.configureTestingModule({
       imports: [AppComponent],
-    }).compileComponents();
-  });
-
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
-
-  it(`should have the 'pixpro-client' title`, () => {
-    const fixture = TestBed.createComponent(AppComponent);
-    const app = fixture.componentInstance;
-    expect(app.title).toEqual('pixpro-client');
-  });
-
-  it('should render title', () => {
+      providers: [
+        provideRouter(routes),
+        { provide: AuthService, useValue: { currentUser: null } },
+      ],
+    });
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, pixpro-client');
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('header a')?.textContent).toContain('PixPro');
+    expect(root.querySelector('a[href="/gallery"]')?.textContent).toContain('Galeria');
   });
 });
