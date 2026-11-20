@@ -3,7 +3,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AiModel, AiModelType } from './openapi.types';
+import {
+  AiModel,
+  AiModelType,
+  CreateJobRequest,
+  JobAcceptedResponse,
+} from './openapi.types';
 
 @Injectable({
   providedIn: 'root',
@@ -14,7 +19,7 @@ export class ProcessingApiClient {
    */
   private baseUrl = 'http://localhost:3000';
 
-  constructor(private readonly http: HttpClient) { }
+  constructor(private readonly http: HttpClient) {}
 
   setBaseUrl(url: string): void {
     this.baseUrl = url.replace(/\/+$/, '');
@@ -56,6 +61,25 @@ export class ProcessingApiClient {
   ): Observable<AiModel> {
     return this.http.get<AiModel>(
       `${this.baseUrl}/api/models/${encodeURIComponent(modelId)}`,
+      {
+        headers: options?.headers,
+      },
+    );
+  }
+
+  /**
+   * operationId: createProcessingJob
+   * POST /api/jobs
+   */
+  createProcessingJob(
+    request: CreateJobRequest,
+    options?: {
+      headers?: HttpHeaders;
+    },
+  ): Observable<JobAcceptedResponse> {
+    return this.http.post<JobAcceptedResponse>(
+      `${this.baseUrl}/api/jobs`,
+      request,
       {
         headers: options?.headers,
       },

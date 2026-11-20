@@ -28,23 +28,41 @@ export interface AiModel {
 }
 
 export interface CreateJobRequest {
+  imageIds: string[];
   imageId?: string;
-  imageIds?: string[];
-  modelId?: string;
+  modelId: string;
   modelType?: AiModelType;
   parameters?: Record<string, number | boolean | string>;
+}
+
+export interface CreatedJobItem {
+  id: string;
+  jobId: string;
+  imageId: string;
+  modelId: string;
+  modelType: AiModelType;
+  parameters: Record<string, number | boolean | string>;
+  status: JobStatus;
+  sequence: number;
+  queuedAt: string;
 }
 
 export interface JobAcceptedResponse {
   jobId: string;
   status: JobStatus;
   queuedAt: string;
+  jobs: CreatedJobItem[];
+}
+
+export interface FieldErrorDetail {
+  field: string;
+  message: string;
 }
 
 export interface ErrorResponse {
   code: string;
   message: string;
-  details: string[];
+  details: Array<string | FieldErrorDetail>;
   correlationId?: string;
   timestamp?: string;
 }
