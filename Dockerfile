@@ -26,8 +26,11 @@ RUN npm run build --configuration=production
 # Production stage
 FROM nginx:alpine AS production
 
+ENV API_GATEWAY_URL=http://api-gateway:3000 \
+    NGINX_ENVSUBST_FILTER=^API_GATEWAY_URL$
+
 COPY --from=build /usr/src/app/dist/pixpro-client/browser /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80
 
