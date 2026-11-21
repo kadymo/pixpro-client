@@ -13,8 +13,9 @@
       </div>
 
       <button type="button" (click)="cancel()" aria-label="Fechar painel de processamento"
-        class="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
-        Fechar
+        class="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
+        <ng-icon name="lucideX" size="14" aria-hidden="true" />
+        <span>Fechar</span>
       </button>
     </div>
 
@@ -40,6 +41,7 @@
         <app-select
           controlId="ai-model-select"
           testId="model-select"
+          prefixIcon="lucideCpu"
           [options]="modelOptions()"
           [value]="selectedModel()?.id ?? ''"
           (valueChange)="selectModel($event)"
@@ -126,8 +128,9 @@
         <p class="font-medium">{{ errMsg }}</p>
         @if (isNotReadyConflict()) {
         <button type="button" data-testid="retry-409-btn" (click)="submit()" [disabled]="submitting()"
-          class="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
-          Tentar de novo
+          class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+          <ng-icon name="lucideRefreshCw" size="13" aria-hidden="true" />
+          <span>Tentar de novo</span>
         </button>
         }
       </div>
@@ -136,12 +139,14 @@
       <!-- Botões de Ação -->
       <div class="flex items-center justify-end gap-2.5 border-t border-neutral-200 pt-4">
         <button type="button" (click)="cancel()" [disabled]="submitting()"
-          class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-          Cancelar
+          class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+          <ng-icon name="lucideX" size="14" aria-hidden="true" />
+          <span>Cancelar</span>
         </button>
         <button type="submit" data-testid="start-processing-btn" [disabled]="submitting() || !selectedModel()"
-          class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50">
-          {{ submitting() ? 'Enfileirando…' : 'Iniciar processamento' }}
+          class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50">
+          <ng-icon name="lucidePlay" size="13" aria-hidden="true" />
+          <span>{{ submitting() ? 'Enfileirando…' : 'Iniciar processamento' }}</span>
         </button>
       </div>
     </form>

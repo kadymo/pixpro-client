@@ -15,14 +15,15 @@
         *ngFor="let opt of filterOptions"
         type="button"
         (click)="selectFilter(opt.value)"
-        class="whitespace-nowrap px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+        class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
         [ngClass]="
           selectedFilter === opt.value
             ? 'bg-white text-neutral-900 shadow-sm'
             : 'text-neutral-600 hover:text-neutral-900'
         "
       >
-        {{ opt.label }}
+        <ng-icon [name]="opt.icon" size="14" aria-hidden="true" />
+        <span>{{ opt.label }}</span>
       </button>
     </div>
   </div>
@@ -54,14 +55,7 @@
         class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
         [ngClass]="requiresAuth ? 'bg-neutral-100 text-neutral-800' : 'bg-red-50 text-red-600'"
       >
-        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
-          />
-        </svg>
+        <ng-icon [name]="requiresAuth ? 'lucideLock' : 'lucideTriangleAlert'" size="16" aria-hidden="true" />
       </div>
       <div class="space-y-1 flex-1">
         <h2 class="text-sm font-semibold text-neutral-900">
@@ -78,17 +72,19 @@
         *ngIf="!requiresAuth"
         type="button"
         (click)="loadModels()"
-        class="px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
+        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
       >
-        Tentar novamente
+        <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+        <span>Tentar novamente</span>
       </button>
       <button
         *ngIf="requiresAuth"
         type="button"
         (click)="goToLogin()"
-        class="px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
+        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
       >
-        Fazer Login
+        <ng-icon name="lucideLogIn" size="14" aria-hidden="true" />
+        <span>Fazer Login</span>
       </button>
     </div>
   </div>

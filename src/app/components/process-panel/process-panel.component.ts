@@ -31,6 +31,13 @@ import {
 import { ImageSummary } from '../../models/image.model';
 import { JobsService } from '../../services/jobs.service';
 import { ModelsService } from '../../services/models.service';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideCpu,
+  lucidePlay,
+  lucideRefreshCw,
+  lucideX,
+} from '@ng-icons/lucide';
 import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
 
 function integerValidator(): ValidatorFn {
@@ -65,7 +72,15 @@ const MODEL_TYPE_LABELS: Record<AiModelType, string> = {
 @Component({
   selector: 'app-process-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, CustomSelectComponent],
+  imports: [CommonModule, ReactiveFormsModule, NgIcon, CustomSelectComponent],
+  viewProviders: [
+    provideIcons({
+      lucideCpu,
+      lucideX,
+      lucideRefreshCw,
+      lucidePlay,
+    }),
+  ],
   templateUrl: './process-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

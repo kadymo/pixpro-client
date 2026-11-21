@@ -12,16 +12,25 @@
     <div class="flex flex-wrap items-end gap-4">
       <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
         <span class="text-sm font-medium text-neutral-700">Nome do arquivo</span>
-        <input type="search" placeholder="Buscar nesta página" [value]="search()" (input)="setSearch($event)"
-          class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900" />
+        <div class="relative">
+          <ng-icon
+            name="lucideSearch"
+            size="15"
+            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+            aria-hidden="true"
+          />
+          <input type="search" placeholder="Buscar nesta página" [value]="search()" (input)="setSearch($event)"
+            class="w-full rounded-lg border border-neutral-300 bg-white pl-9 pr-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10" />
+        </div>
       </label>
 
-      <div class="flex flex-col gap-1.5 min-w-[205px]">
+      <div class="flex flex-col gap-1.5 min-w-[215px]">
         <span class="text-sm font-medium text-neutral-700">Status</span>
         <app-select
           [options]="statusOptions"
           [value]="status() ?? ''"
           [disabled]="loading()"
+          prefixIcon="lucideFilter"
           (valueChange)="setStatus($event)"
         />
       </div>
@@ -30,13 +39,15 @@
         class="inline-flex rounded-lg border border-neutral-200 bg-white p-1">
         <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" [class.bg-neutral-100]="viewMode() === 'grid'"
           (click)="viewMode.set('grid')"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-          Grade
+          class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+          <ng-icon name="lucideLayoutGrid" size="15" aria-hidden="true" />
+          <span>Grade</span>
         </button>
         <button type="button" [attr.aria-pressed]="viewMode() === 'list'" [class.bg-neutral-100]="viewMode() === 'list'"
           (click)="viewMode.set('list')"
-          class="rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-          Lista
+          class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+          <ng-icon name="lucideList" size="15" aria-hidden="true" />
+          <span>Lista</span>
         </button>
       </div>
     </div>
@@ -54,8 +65,9 @@
       <div class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-6">
         <p role="alert" class="text-sm text-red-700">{{ error() }}</p>
         <button type="button" (click)="loadImages()"
-          class="rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100">
-          Tentar novamente
+          class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100">
+          <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
+          <span>Tentar novamente</span>
         </button>
       </div>
       } @else if (images().length === 0) {
@@ -122,8 +134,9 @@
           <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-4 py-2.5 bg-neutral-50/50">
             @if (image.resultUrl) {
             <button type="button" (click)="openImage(image)"
-              class="whitespace-nowrap shrink-0 text-xs font-medium text-emerald-700 hover:underline">
-              Ver resultado
+              class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-medium text-emerald-700 hover:underline">
+              <ng-icon name="lucideEye" size="14" aria-hidden="true" />
+              <span>Ver resultado</span>
             </button>
             } @else {
               <span class="whitespace-nowrap text-[11px] text-neutral-400">
@@ -132,8 +145,9 @@
               }
 
               <button type="button" data-testid="open-process-panel-btn" (click)="openProcessPanel(image, $event)"
-                class="whitespace-nowrap shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors">
-                Processar
+                class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors">
+                <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
+                <span>Processar</span>
               </button>
           </div>
         </li>
@@ -147,8 +161,9 @@
     <nav aria-label="Paginação da galeria"
       class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4">
       <button type="button" [disabled]="!pagination.hasPrev" (click)="loadImages(pagination.page - 1)"
-        class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-        Anterior
+        class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+        <ng-icon name="lucideChevronLeft" size="15" aria-hidden="true" />
+        <span>Anterior</span>
       </button>
 
       <span class="text-sm text-neutral-600">
@@ -156,8 +171,9 @@
       </span>
 
       <button type="button" [disabled]="!pagination.hasNext" (click)="loadImages(pagination.page + 1)"
-        class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
-        Próxima
+        class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+        <span>Próxima</span>
+        <ng-icon name="lucideChevronRight" size="15" aria-hidden="true" />
       </button>
     </nav>
     }
@@ -178,13 +194,15 @@
         <div class="flex items-center gap-2">
           @if (selectedImage(); as sel) {
           <button type="button" (click)="openProcessPanel(sel)"
-            class="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800">
-            Processar com IA
+            class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800">
+            <ng-icon name="lucideSparkles" size="14" aria-hidden="true" />
+            <span>Processar com IA</span>
           </button>
           }
           <button type="button" autofocus (click)="previewDialog.close()"
-            class="shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-            Fechar
+            class="inline-flex items-center gap-1.5 shrink-0 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50">
+            <ng-icon name="lucideX" size="15" aria-hidden="true" />
+            <span>Fechar</span>
           </button>
         </div>
       </div>
@@ -199,15 +217,17 @@
         <div class="inline-flex rounded-lg border border-neutral-200 bg-white p-1" role="tablist">
           <button type="button" role="tab" [attr.aria-selected]="previewTab() === 'result'"
             (click)="previewTab.set('result')" [class]="previewTab() === 'result'
-                ? 'rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
-                : 'rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'">
-            Resultado Processado
+                ? 'inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
+                : 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'">
+            <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
+            <span>Resultado Processado</span>
           </button>
           <button type="button" role="tab" [attr.aria-selected]="previewTab() === 'original'"
             (click)="previewTab.set('original')" [class]="previewTab() === 'original'
-                ? 'rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
-                : 'rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'">
-            Original
+                ? 'inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
+                : 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'">
+            <ng-icon name="lucideImage" size="13" aria-hidden="true" />
+            <span>Original</span>
           </button>
         </div>
 
@@ -276,14 +296,16 @@
         <div class="flex items-center gap-4">
           @if (processed) {
           <a [href]="processed" target="_blank" rel="noopener noreferrer"
-            class="text-sm font-semibold text-emerald-700 underline underline-offset-4">
-            Abrir resultado IA
+            class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 underline underline-offset-4">
+            <span>Abrir resultado IA</span>
+            <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />
           </a>
           }
           @if (original) {
           <a [href]="original" target="_blank" rel="noopener noreferrer"
-            class="text-sm font-medium text-blue-700 underline underline-offset-4">
-            Abrir original
+            class="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline underline-offset-4">
+            <span>Abrir original</span>
+            <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />
           </a>
           }
         </div>

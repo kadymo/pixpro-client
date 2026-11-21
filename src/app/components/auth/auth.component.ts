@@ -2,12 +2,29 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideLock,
+  lucideLogIn,
+  lucideMail,
+  lucideUser,
+  lucideUserPlus,
+} from '@ng-icons/lucide';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, NgIcon],
+  viewProviders: [
+    provideIcons({
+      lucideLogIn,
+      lucideUserPlus,
+      lucideUser,
+      lucideMail,
+      lucideLock,
+    }),
+  ],
   templateUrl: './auth.component.html',
 })
 export class AuthComponent {

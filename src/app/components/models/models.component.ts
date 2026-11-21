@@ -1,6 +1,17 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideCpu,
+  lucideLayers,
+  lucideLock,
+  lucideLogIn,
+  lucideRefreshCw,
+  lucideScanSearch,
+  lucideTriangleAlert,
+  lucideWandSparkles,
+} from '@ng-icons/lucide';
 import {
   AiModel,
   AiModelType,
@@ -46,7 +57,19 @@ const DISPLAY_ORDER: readonly AiModelType[] = [
 @Component({
   selector: 'app-models',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, NgIcon],
+  viewProviders: [
+    provideIcons({
+      lucideLayers,
+      lucideWandSparkles,
+      lucideScanSearch,
+      lucideTriangleAlert,
+      lucideLock,
+      lucideRefreshCw,
+      lucideLogIn,
+      lucideCpu,
+    }),
+  ],
   templateUrl: './models.component.html',
 })
 export class ModelsComponent implements OnInit {
@@ -60,10 +83,11 @@ export class ModelsComponent implements OnInit {
   readonly filterOptions: ReadonlyArray<{
     value: AiModelType | 'ALL';
     label: string;
+    icon: string;
   }> = [
-      { value: 'ALL', label: 'Todos' },
-      { value: 'ENHANCE', label: 'Melhoria' },
-      { value: 'OBJECT_DETECTION', label: 'Detecção de Objetos' },
+      { value: 'ALL', label: 'Todos', icon: 'lucideLayers' },
+      { value: 'ENHANCE', label: 'Melhoria', icon: 'lucideWandSparkles' },
+      { value: 'OBJECT_DETECTION', label: 'Detecção de Objetos', icon: 'lucideScanSearch' },
     ];
 
   constructor(

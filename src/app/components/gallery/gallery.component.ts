@@ -36,6 +36,21 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { ImageSourcePipe } from '../../services/image-source.pipe';
 import { ImageService } from '../../services/image.service';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideChevronLeft,
+  lucideChevronRight,
+  lucideExternalLink,
+  lucideEye,
+  lucideFilter,
+  lucideImage,
+  lucideLayoutGrid,
+  lucideList,
+  lucideRefreshCw,
+  lucideSearch,
+  lucideSparkles,
+  lucideX,
+} from '@ng-icons/lucide';
 import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
@@ -52,9 +67,26 @@ type PreviewTab = 'original' | 'result';
     DecimalPipe,
     RouterLink,
     ImageSourcePipe,
+    NgIcon,
     CustomSelectComponent,
     StatusBadgeComponent,
     ProcessPanelComponent,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideSearch,
+      lucideFilter,
+      lucideLayoutGrid,
+      lucideList,
+      lucideEye,
+      lucideSparkles,
+      lucideChevronLeft,
+      lucideChevronRight,
+      lucideX,
+      lucideImage,
+      lucideExternalLink,
+      lucideRefreshCw,
+    }),
   ],
   templateUrl: './gallery.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,6 +7,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideCheck,
+  lucideCloudUpload,
+  lucideImage,
+  lucideImages,
+  lucideLock,
+  lucideLogIn,
+  lucideSparkles,
+  lucideTriangleAlert,
+  lucideUpload,
+  lucideX,
+} from '@ng-icons/lucide';
 import { Subscription } from 'rxjs';
 import { JobAcceptedResponse } from '../../api/generated/openapi.types';
 import {
@@ -35,8 +48,23 @@ const processingOrder: readonly ImageStatus[] = [
     CommonModule,
     RouterLink,
     ImageSourcePipe,
+    NgIcon,
     StatusBadgeComponent,
     ProcessPanelComponent,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideTriangleAlert,
+      lucideX,
+      lucideCheck,
+      lucideSparkles,
+      lucideImages,
+      lucideUpload,
+      lucideCloudUpload,
+      lucideImage,
+      lucideLock,
+      lucideLogIn,
+    }),
   ],
   templateUrl: './upload.component.html',
   styleUrls: ['./upload.component.css'],

@@ -1,12 +1,33 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideChevronDown,
+  lucideCpu,
+  lucideImages,
+  lucideLogIn,
+  lucideLogOut,
+  lucideUpload,
+  lucideUser,
+} from '@ng-icons/lucide';
 import { AuthService } from './services/auth.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, NgIcon],
+  viewProviders: [
+    provideIcons({
+      lucideUpload,
+      lucideCpu,
+      lucideImages,
+      lucideLogIn,
+      lucideLogOut,
+      lucideUser,
+      lucideChevronDown,
+    }),
+  ],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css',
 })

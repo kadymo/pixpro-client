@@ -13,6 +13,8 @@ import {
   signal,
 } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCheck, lucideChevronDown } from '@ng-icons/lucide';
 
 export interface SelectOption<T = unknown> {
   value: T;
@@ -24,7 +26,8 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
 @Component({
   selector: 'app-select',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, NgIcon],
+  viewProviders: [provideIcons({ lucideChevronDown, lucideCheck })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     {
@@ -47,24 +50,19 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
         (keydown)="onTriggerKeydown($event)"
         class="w-full flex items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-left text-sm font-normal text-neutral-900 shadow-sm transition-colors hover:border-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:opacity-60"
       >
-        <span class="truncate" [class.text-neutral-400]="!selectedOption()">
-          {{ selectedOption()?.label ?? placeholder() }}
+        <span class="flex items-center gap-2 min-w-0 truncate" [class.text-neutral-400]="!selectedOption()">
+          @if (prefixIcon(); as iconName) {
+            <ng-icon [name]="iconName" size="14" class="text-neutral-400 shrink-0" aria-hidden="true" />
+          }
+          <span class="truncate">{{ selectedOption()?.label ?? placeholder() }}</span>
         </span>
-        <svg
-          class="w-3.5 h-3.5 text-neutral-500 shrink-0 transition-transform duration-150"
+        <ng-icon
+          name="lucideChevronDown"
+          size="15"
+          class="text-neutral-500 shrink-0 transition-transform duration-150"
           [class.rotate-180]="isOpen()"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
           aria-hidden="true"
-        >
-          <path
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            d="M19 9l-7 7-7-7"
-          />
-        </svg>
+        />
       </button>
 
       @if (isOpen()) {
@@ -91,20 +89,7 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
               >
                 <span class="truncate">{{ opt.label }}</span>
                 @if (isSelected(opt.value)) {
-                  <svg
-                    class="w-3.5 h-3.5 shrink-0"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2.5"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
+                  <ng-icon name="lucideCheck" size="14" class="shrink-0" aria-hidden="true" />
                 }
               </button>
             </li>
@@ -125,6 +110,7 @@ export class CustomSelectComponent<T = unknown>
   readonly placeholder = input('Selecione...');
   readonly controlId = input<string | undefined>(undefined);
   readonly testId = input<string | undefined>(undefined);
+  readonly prefixIcon = input<string | undefined>(undefined);
 
   readonly valueChange = output<T>();
 
