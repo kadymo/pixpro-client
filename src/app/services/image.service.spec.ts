@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 import { ImageService } from './image.service';
 
 describe('ImageService', () => {
-  const api = 'http://localhost:3000/api/images';
+  const api = '/api/images';
   const image: ImageSummary = {
     id: 'photo', originalFilename: 'foto.png', mimeType: 'image/png', sizeBytes: 32,
     status: 'UPLOADED', projectId: null, url: '', thumbnailUrl: '',
