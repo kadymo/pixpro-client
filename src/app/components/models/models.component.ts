@@ -41,7 +41,6 @@ const TYPE_METADATA: Record<
 const DISPLAY_ORDER: readonly AiModelType[] = [
   'ENHANCE',
   'OBJECT_DETECTION',
-  'ARTISTIC_EFFECT',
 ];
 
 @Component({
@@ -62,18 +61,17 @@ export class ModelsComponent implements OnInit {
     value: AiModelType | 'ALL';
     label: string;
   }> = [
-    { value: 'ALL', label: 'Todos' },
-    { value: 'ENHANCE', label: 'Melhoria' },
-    { value: 'OBJECT_DETECTION', label: 'Detecção de Objetos' },
-    { value: 'ARTISTIC_EFFECT', label: 'Efeitos Artísticos' },
-  ];
+      { value: 'ALL', label: 'Todos' },
+      { value: 'ENHANCE', label: 'Melhoria' },
+      { value: 'OBJECT_DETECTION', label: 'Detecção de Objetos' },
+    ];
 
   constructor(
     private readonly modelsService: ModelsService,
     private readonly authService: AuthService,
     private readonly router: Router,
     private readonly cdr: ChangeDetectorRef,
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.loadModels();

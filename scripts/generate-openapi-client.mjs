@@ -81,14 +81,25 @@ function main() {
     '/api/models/{modelId}:',
     'GET /api/models/{modelId} endpoint',
   );
+  assertContractContains(yamlText, '/api/jobs:', 'POST /api/jobs endpoint');
   assertContractContains(yamlText, 'operationId: listAiModels', 'listAiModels');
   assertContractContains(
     yamlText,
     'operationId: getAiModelById',
     'getAiModelById',
   );
+  assertContractContains(
+    yamlText,
+    'operationId: createProcessingJob',
+    'createProcessingJob',
+  );
   assertContractContains(yamlText, 'ModelParameter:', 'ModelParameter schema');
   assertContractContains(yamlText, 'AiModel:', 'AiModel schema');
+  assertContractContains(
+    yamlText,
+    'CreatedJobItem:',
+    'CreatedJobItem schema',
+  );
 
   const aiModelTypes = extractInlineEnum(yamlText, 'AiModelType');
   const paramTypes = extractInlineEnum(yamlText, 'ModelParameterType');
@@ -130,23 +141,41 @@ export interface AiModel {
 }
 
 export interface CreateJobRequest {
+  imageIds: string[];
   imageId?: string;
-  imageIds?: string[];
-  modelId?: string;
+  modelId: string;
   modelType?: AiModelType;
   parameters?: Record<string, number | boolean | string>;
+}
+
+export interface CreatedJobItem {
+  id: string;
+  jobId: string;
+  imageId: string;
+  modelId: string;
+  modelType: AiModelType;
+  parameters: Record<string, number | boolean | string>;
+  status: JobStatus;
+  sequence: number;
+  queuedAt: string;
 }
 
 export interface JobAcceptedResponse {
   jobId: string;
   status: JobStatus;
   queuedAt: string;
+  jobs: CreatedJobItem[];
+}
+
+export interface FieldErrorDetail {
+  field: string;
+  message: string;
 }
 
 export interface ErrorResponse {
   code: string;
   message: string;
-  details: string[];
+  details: Array<string | FieldErrorDetail>;
   correlationId?: string;
   timestamp?: string;
 }
@@ -157,7 +186,12 @@ export interface ErrorResponse {
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { AiModel, AiModelType } from './openapi.types';
+import {
+  AiModel,
+  AiModelType,
+  CreateJobRequest,
+  JobAcceptedResponse,
+} from './openapi.types';
 
 @Injectable({
   providedIn: 'root',
@@ -210,6 +244,25 @@ export class ProcessingApiClient {
   ): Observable<AiModel> {
     return this.http.get<AiModel>(
       \`\${this.baseUrl}/api/models/\${encodeURIComponent(modelId)}\`,
+      {
+        headers: options?.headers,
+      },
+    );
+  }
+
+  /**
+   * operationId: createProcessingJob
+   * POST /api/jobs
+   */
+  createProcessingJob(
+    request: CreateJobRequest,
+    options?: {
+      headers?: HttpHeaders;
+    },
+  ): Observable<JobAcceptedResponse> {
+    return this.http.post<JobAcceptedResponse>(
+      \`\${this.baseUrl}/api/jobs\`,
+      request,
       {
         headers: options?.headers,
       },

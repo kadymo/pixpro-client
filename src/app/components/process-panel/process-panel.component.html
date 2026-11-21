@@ -1,12 +1,7 @@
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="process-panel-title"
->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" role="dialog"
+  aria-modal="true" aria-labelledby="process-panel-title">
   <div
-    class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl space-y-5"
-  >
+    class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl space-y-5">
     <div class="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4">
       <div class="min-w-0">
         <h2 id="process-panel-title" class="text-base font-semibold text-neutral-900">
@@ -17,189 +12,142 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        (click)="cancel()"
-        aria-label="Fechar painel de processamento"
-        class="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
-      >
+      <button type="button" (click)="cancel()" aria-label="Fechar painel de processamento"
+        class="rounded-lg border border-neutral-200 px-2.5 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100">
         Fechar
       </button>
     </div>
 
     @if (loadingModels()) {
-      <p role="status" class="rounded-xl bg-neutral-50 p-4 text-sm text-neutral-600">
-        Carregando modelos de IA disponíveis…
-      </p>
+    <p role="status" class="rounded-xl bg-neutral-50 p-4 text-sm text-neutral-600">
+      Carregando modelos de IA disponíveis…
+    </p>
     } @else if (modelsError()) {
-      <div role="alert" class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4">
-        <p class="text-xs text-red-700">{{ modelsError() }}</p>
-        <button
-          type="button"
-          (click)="loadModels()"
-          class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100"
-        >
-          Tentar novamente
-        </button>
-      </div>
+    <div role="alert" class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4">
+      <p class="text-xs text-red-700">{{ modelsError() }}</p>
+      <button type="button" (click)="loadModels()"
+        class="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100">
+        Tentar novamente
+      </button>
+    </div>
     } @else {
-      <form [formGroup]="parametersForm" (ngSubmit)="submit()" class="space-y-5" novalidate>
-        <!-- Seletor de Modelo -->
-        <div class="space-y-1.5">
-          <label for="ai-model-select" class="block text-xs font-semibold text-neutral-800">
-            Modelo de IA
+    <form [formGroup]="parametersForm" (ngSubmit)="submit()" class="space-y-5" novalidate>
+      <!-- Seletor de Modelo -->
+      <div class="space-y-1.5">
+        <label for="ai-model-select" class="block text-xs font-semibold text-neutral-800">
+          Modelo de IA
+        </label>
+        <select id="ai-model-select" data-testid="model-select" [value]="selectedModel()?.id ?? ''"
+          (change)="onModelSelectChange($event)"
+          class="pixpro-select w-full">
+          @for (model of models(); track model.id) {
+          <option [value]="model.id">
+            {{ model.name }} ({{ typeLabels[model.type] }})
+          </option>
+          }
+        </select>
+
+        @if (selectedModel(); as activeModel) {
+        <p class="text-xs leading-relaxed text-neutral-600">
+          {{ activeModel.description }}
+        </p>
+        }
+      </div>
+
+      <!-- Parâmetros Dinâmicos do Modelo -->
+      @if (selectedModel(); as activeModel) {
+      @if (activeModel.parameters.length > 0) {
+      <div class="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          Parâmetros do Modelo
+        </h3>
+
+        @for (param of activeModel.parameters; track param.name) {
+        <div class="space-y-1.5" [attr.data-param-field]="param.name">
+          @if (param.type === 'boolean') {
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span class="text-xs font-medium text-neutral-800">{{ param.label }}</span>
+            <input type="checkbox" role="switch" [formControlName]="param.name"
+              class="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900" />
           </label>
-          <select
-            id="ai-model-select"
-            data-testid="model-select"
-            [value]="selectedModel()?.id ?? ''"
-            (change)="onModelSelectChange($event)"
-            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-          >
-            @for (model of models(); track model.id) {
-              <option [value]="model.id">
-                {{ model.name }} ({{ typeLabels[model.type] }})
-              </option>
+          } @else if (hasOptions(param)) {
+          <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
+            {{ param.label }}
+          </label>
+          <select [id]="'param-' + param.name" [formControlName]="param.name"
+            class="pixpro-select w-full">
+            @for (opt of param.options ?? []; track opt) {
+            <option [ngValue]="opt">{{ opt }}</option>
             }
           </select>
-
-          @if (selectedModel(); as activeModel) {
-            <p class="text-xs leading-relaxed text-neutral-600">
-              {{ activeModel.description }}
-            </p>
-          }
-        </div>
-
-        <!-- Parâmetros Dinâmicos do Modelo -->
-        @if (selectedModel(); as activeModel) {
-          @if (activeModel.parameters.length > 0) {
-            <div class="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
-              <h3 class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                Parâmetros do Modelo
-              </h3>
-
-              @for (param of activeModel.parameters; track param.name) {
-                <div class="space-y-1.5" [attr.data-param-field]="param.name">
-                  @if (param.type === 'boolean') {
-                    <label class="flex items-center justify-between gap-3 cursor-pointer">
-                      <span class="text-xs font-medium text-neutral-800">{{ param.label }}</span>
-                      <input
-                        type="checkbox"
-                        role="switch"
-                        [formControlName]="param.name"
-                        class="h-4 w-4 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900"
-                      />
-                    </label>
-                  } @else if (hasOptions(param)) {
-                    <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
-                      {{ param.label }}
-                    </label>
-                    <select
-                      [id]="'param-' + param.name"
-                      [formControlName]="param.name"
-                      class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                    >
-                      @for (opt of param.options ?? []; track opt) {
-                        <option [ngValue]="opt">{{ opt }}</option>
-                      }
-                    </select>
-                  } @else if (param.type === 'integer' || param.type === 'number') {
-                    <div class="flex items-center justify-between">
-                      <label [for]="'param-' + param.name" class="text-xs font-medium text-neutral-800">
-                        {{ param.label }}
-                      </label>
-                      <span class="text-[11px] text-neutral-500">
-                        @if (param.minimum !== null && param.minimum !== undefined) {
-                          Mín: {{ param.minimum }}
-                        }
-                        @if (param.maximum !== null && param.maximum !== undefined) {
-                          · Máx: {{ param.maximum }}
-                        }
-                      </span>
-                    </div>
-                    <input
-                      [id]="'param-' + param.name"
-                      type="number"
-                      [formControlName]="param.name"
-                      [attr.min]="param.minimum ?? null"
-                      [attr.max]="param.maximum ?? null"
-                      [attr.step]="param.type === 'integer' ? 1 : 0.05"
-                      class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                    />
-                  } @else {
-                    <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
-                      {{ param.label }}
-                    </label>
-                    <input
-                      [id]="'param-' + param.name"
-                      type="text"
-                      [formControlName]="param.name"
-                      class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none"
-                    />
-                  }
-
-                  @if (param.description) {
-                    <p class="text-[11px] text-neutral-500">{{ param.description }}</p>
-                  }
-
-                  @if (getFieldError(param); as fieldErr) {
-                    <p
-                      role="alert"
-                      [attr.data-field-error]="'parameters.' + param.name"
-                      class="text-xs font-medium text-red-600"
-                    >
-                      {{ fieldErr }}
-                    </p>
-                  }
-                </div>
+          } @else if (param.type === 'integer' || param.type === 'number') {
+          <div class="flex items-center justify-between">
+            <label [for]="'param-' + param.name" class="text-xs font-medium text-neutral-800">
+              {{ param.label }}
+            </label>
+            <span class="text-[11px] text-neutral-500">
+              @if (param.minimum !== null && param.minimum !== undefined) {
+              Mín: {{ param.minimum }}
               }
-            </div>
-          }
-        }
-
-        <!-- Alerta de Erro 409 IMAGE_NOT_READY ou Erro Geral -->
-        @if (submitError(); as errMsg) {
-          <div
-            role="alert"
-            [class]="isNotReadyConflict()
-              ? 'space-y-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900'
-              : 'space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700'"
-          >
-            <p class="font-medium">{{ errMsg }}</p>
-            @if (isNotReadyConflict()) {
-              <button
-                type="button"
-                data-testid="retry-409-btn"
-                (click)="submit()"
-                [disabled]="submitting()"
-                class="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
-              >
-                Tentar de novo
-              </button>
-            }
+              @if (param.maximum !== null && param.maximum !== undefined) {
+              · Máx: {{ param.maximum }}
+              }
+            </span>
           </div>
-        }
+          <input [id]="'param-' + param.name" type="number" [formControlName]="param.name"
+            [attr.min]="param.minimum ?? null" [attr.max]="param.maximum ?? null"
+            [attr.step]="param.type === 'integer' ? 1 : 0.05"
+            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
+          } @else {
+          <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
+            {{ param.label }}
+          </label>
+          <input [id]="'param-' + param.name" type="text" [formControlName]="param.name"
+            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none" />
+          }
 
-        <!-- Botões de Ação -->
-        <div class="flex items-center justify-end gap-2.5 border-t border-neutral-200 pt-4">
-          <button
-            type="button"
-            (click)="cancel()"
-            [disabled]="submitting()"
-            class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
-          >
-            Cancelar
-          </button>
-          <button
-            type="submit"
-            data-testid="start-processing-btn"
-            [disabled]="submitting() || !selectedModel()"
-            class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
-          >
-            {{ submitting() ? 'Enfileirando…' : 'Iniciar processamento' }}
-          </button>
+          @if (param.description) {
+          <p class="text-[11px] text-neutral-500">{{ param.description }}</p>
+          }
+
+          @if (getFieldError(param); as fieldErr) {
+          <p role="alert" [attr.data-field-error]="'parameters.' + param.name" class="text-xs font-medium text-red-600">
+            {{ fieldErr }}
+          </p>
+          }
         </div>
-      </form>
+        }
+      </div>
+      }
+      }
+
+      <!-- Alerta de Erro 409 IMAGE_NOT_READY ou Erro Geral -->
+      @if (submitError(); as errMsg) {
+      <div role="alert" [class]="isNotReadyConflict()
+              ? 'space-y-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900'
+              : 'space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700'">
+        <p class="font-medium">{{ errMsg }}</p>
+        @if (isNotReadyConflict()) {
+        <button type="button" data-testid="retry-409-btn" (click)="submit()" [disabled]="submitting()"
+          class="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
+          Tentar de novo
+        </button>
+        }
+      </div>
+      }
+
+      <!-- Botões de Ação -->
+      <div class="flex items-center justify-end gap-2.5 border-t border-neutral-200 pt-4">
+        <button type="button" (click)="cancel()" [disabled]="submitting()"
+          class="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50">
+          Cancelar
+        </button>
+        <button type="submit" data-testid="start-processing-btn" [disabled]="submitting() || !selectedModel()"
+          class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50">
+          {{ submitting() ? 'Enfileirando…' : 'Iniciar processamento' }}
+        </button>
+      </div>
+    </form>
     }
   </div>
 </div>

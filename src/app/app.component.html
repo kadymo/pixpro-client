@@ -1,68 +1,68 @@
 <div class="min-h-screen flex flex-col bg-[#fafafa] text-neutral-900 font-sans">
   <header class="bg-white border-b border-neutral-200 sticky top-0 z-50">
-    <div class="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-8">
-        <a routerLink="/" class="text-lg font-bold tracking-tight text-neutral-900">
-          PixPro
-        </a>
-
-        <nav class="flex items-center gap-4 text-sm font-medium">
-          <a routerLink="/upload" routerLinkActive="text-neutral-900 font-semibold"
-            class="text-neutral-600 hover:text-neutral-900 transition-colors">
-            Upload
+      <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-8">
+          <a routerLink="/" class="text-lg font-bold tracking-tight text-neutral-900">
+            PixPro
           </a>
-          <a routerLink="/models" routerLinkActive="text-neutral-900 font-semibold"
-            class="text-neutral-600 hover:text-neutral-900 transition-colors">
-            Modelos IA
+
+          <nav class="flex items-center gap-4 text-sm font-medium">
+            <a routerLink="/upload" routerLinkActive="text-neutral-900 font-semibold"
+              class="text-neutral-400 hover:text-neutral-900 transition-colors">
+              Upload
+            </a>
+            <a routerLink="/models" routerLinkActive="text-neutral-900 font-semibold"
+              class="text-neutral-400 hover:text-neutral-900 transition-colors">
+              Modelos IA
+            </a>
+            <a routerLink="/gallery" routerLinkActive="text-neutral-900 font-semibold"
+              class="text-neutral-400 hover:text-neutral-900 transition-colors">
+              Galeria
+            </a>
+          </nav>
+        </div>
+
+        <!-- Canto direito: Usuário / Login / Logout no hover -->
+        <div class="flex items-center">
+          <!-- Não logado -->
+          <a *ngIf="!authService.currentUser" routerLink="/login"
+            class="text-xs font-medium text-neutral-900 border border-neutral-300 hover:border-neutral-900 px-3.5 py-1.5 rounded-lg transition-colors">
+            Entrar
           </a>
-          <a routerLink="/gallery" routerLinkActive="text-neutral-900 font-semibold"
-            class="text-neutral-400 hover:text-neutral-600 transition-colors">
-            Galeria
-          </a>
-        </nav>
-      </div>
 
-      <!-- Canto direito: Usuário / Login / Logout no hover -->
-      <div class="flex items-center">
-        <!-- Não logado -->
-        <a *ngIf="!authService.currentUser" routerLink="/login"
-          class="text-xs font-medium text-neutral-900 border border-neutral-300 hover:border-neutral-900 px-3.5 py-1.5 rounded-lg transition-colors">
-          Entrar
-        </a>
+          <!-- Logado: Nome e botão Sair ao hover -->
+          <div *ngIf="authService.currentUser" class="relative group">
+            <button type="button"
+              class="flex items-center gap-2 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 py-1.5 px-3 rounded-lg transition-colors">
+              <span>{{ authService.currentUser.name || authService.currentUser.email }}</span>
+              <svg class="w-3 h-3 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
 
-        <!-- Logado: Nome e botão Sair ao hover -->
-        <div *ngIf="authService.currentUser" class="relative group">
-          <button type="button"
-            class="flex items-center gap-2 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 py-1.5 px-3 rounded-lg transition-colors">
-            <span>{{ authService.currentUser.name || authService.currentUser.email }}</span>
-            <svg class="w-3 h-3 text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-            </svg>
-          </button>
-
-          <!-- Dropdown exibido ao hover -->
-          <div class="hidden group-hover:block absolute right-0 top-full pt-1.5 z-50">
-            <div class="bg-white border border-neutral-200 rounded-lg shadow-sm p-1 min-w-[130px]">
-              <button type="button" (click)="logout()"
-                class="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-md transition-colors font-medium flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                    d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                Sair
-              </button>
+            <!-- Dropdown exibido ao hover -->
+            <div class="hidden group-hover:block absolute right-0 top-full pt-1.5 z-50">
+              <div class="bg-white border border-neutral-200 rounded-lg shadow-sm p-1 min-w-[130px]">
+                <button type="button" (click)="logout()"
+                  class="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-md transition-colors font-medium flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                  </svg>
+                  Sair
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
   </header>
 
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-8">
-    <router-outlet></router-outlet>
-  </main>
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+      <router-outlet></router-outlet>
+    </main>
 
-  <footer class="py-6 border-t border-neutral-200 text-center text-xs text-neutral-400">
-    PixPro
-  </footer>
+    <footer class="py-6 border-t border-neutral-200 text-center text-xs text-neutral-400">
+      PixPro
+    </footer>
 </div>
