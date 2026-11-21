@@ -34,5 +34,8 @@ describe('AppComponent', () => {
         expect(root.querySelector('a[href="/gallery"]')?.textContent).toContain(
           'Galeria',
         );
+        expect(root.querySelector('a[href="/projects"]')?.textContent).toContain(
+          'Projetos',
+        );
       });
     });

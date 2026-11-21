@@ -5,6 +5,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronDown,
   lucideCpu,
+  lucideFolderKanban,
   lucideImages,
   lucideLogIn,
   lucideLogOut,
@@ -22,6 +23,7 @@ import { AuthService } from './services/auth.service';
       lucideUpload,
       lucideCpu,
       lucideImages,
+      lucideFolderKanban,
       lucideLogIn,
       lucideLogOut,
       lucideUser,
