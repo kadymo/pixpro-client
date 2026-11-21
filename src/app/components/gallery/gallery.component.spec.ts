@@ -128,4 +128,21 @@ describe('GalleryComponent', () => {
     expect(service.getAllImages).toHaveBeenCalledTimes(1);
     fixture.destroy();
   }));
+
+  it('fecha o modal de prévia ao abrir o painel de processamento pela imagem', fakeAsync(() => {
+    service.getAllImages.and.returnValue(of(pageWith('COMPLETED')));
+    const fixture = TestBed.createComponent(GalleryComponent);
+    tick(0);
+    fixture.detectChanges();
+
+    const component = fixture.componentInstance;
+    const img = component.images()[0];
+    component.openImage(img);
+    expect(component.selectedImage()?.id).toBe(img.id);
+
+    component.openProcessPanel(img);
+    expect(component.selectedImage()).toBeNull();
+    expect(component.processTargetImages()?.map((i) => i.id)).toEqual([img.id]);
+    fixture.destroy();
+  }));
 });

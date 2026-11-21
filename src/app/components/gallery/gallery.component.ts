@@ -232,6 +232,7 @@ export class GalleryComponent {
 
   openProcessPanel(image: ImageSummary, event?: Event): void {
     event?.stopPropagation();
+    this.closeImage();
     this.processTargetImages.set([image]);
   }
 
