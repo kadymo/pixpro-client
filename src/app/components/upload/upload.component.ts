@@ -173,20 +173,22 @@ export class UploadComponent {
           this.isUploading = false;
           this.uploadProgress = 0;
 
-          if (err.status === 413) {
-            this.errorMessage = 'Arquivo excede o limite máximo de 10 MB.';
-          } else if (err.status === 415) {
-            this.errorMessage =
-              'Tipo de mídia não suportado. Envie apenas arquivos JPEG, PNG ou WebP válidos.';
-          } else if (err.error?.message) {
-            this.errorMessage = err.error.message;
-          } else {
-            this.errorMessage =
-              'Falha no envio da imagem. Verifique a conexão com o servidor.';
-          }
-          this.cdr.markForCheck();
-        },
-      });
+            if (err.status === 401) {
+              this.showAuthModal = true;
+            } else if (err.status === 413) {
+              this.errorMessage = 'Arquivo excede o limite máximo de 10 MB.';
+            } else if (err.status === 415) {
+              this.errorMessage =
+                'Tipo de mídia não suportado. Envie apenas arquivos JPEG, PNG ou WebP válidos.';
+            } else if (err.error?.message) {
+              this.errorMessage = err.error.message;
+            } else {
+              this.errorMessage =
+                'Falha no envio da imagem. Verifique a conexão com o servidor.';
+            }
+            this.cdr.markForCheck();
+          },
+        });
   }
 
   openProcessPanel(): void {

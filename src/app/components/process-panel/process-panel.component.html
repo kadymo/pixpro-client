@@ -1,7 +1,7 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" role="dialog"
+<div class="fixed inset-0 z-50 flex items-start sm:items-center justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs" role="dialog"
   aria-modal="true" aria-labelledby="process-panel-title">
   <div
-    class="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl space-y-5">
+    class="my-auto w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-6 shadow-xl space-y-5">
     <div class="flex items-start justify-between gap-4 border-b border-neutral-200 pb-4">
       <div class="min-w-0">
         <h2 id="process-panel-title" class="text-base font-semibold text-neutral-900">
@@ -37,15 +37,13 @@
         <label for="ai-model-select" class="block text-xs font-semibold text-neutral-800">
           Modelo de IA
         </label>
-        <select id="ai-model-select" data-testid="model-select" [value]="selectedModel()?.id ?? ''"
-          (change)="onModelSelectChange($event)"
-          class="pixpro-select w-full">
-          @for (model of models(); track model.id) {
-          <option [value]="model.id">
-            {{ model.name }} ({{ typeLabels[model.type] }})
-          </option>
-          }
-        </select>
+        <app-select
+          controlId="ai-model-select"
+          testId="model-select"
+          [options]="modelOptions()"
+          [value]="selectedModel()?.id ?? ''"
+          (valueChange)="selectModel($event)"
+        />
 
         @if (selectedModel(); as activeModel) {
         <p class="text-xs leading-relaxed text-neutral-600">
@@ -74,12 +72,11 @@
           <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
             {{ param.label }}
           </label>
-          <select [id]="'param-' + param.name" [formControlName]="param.name"
-            class="pixpro-select w-full">
-            @for (opt of param.options ?? []; track opt) {
-            <option [ngValue]="opt">{{ opt }}</option>
-            }
-          </select>
+          <app-select
+            [controlId]="'param-' + param.name"
+            [options]="paramSelectOptions().get(param.name) ?? []"
+            [formControlName]="param.name"
+          />
           } @else if (param.type === 'integer' || param.type === 'number') {
           <div class="flex items-center justify-between">
             <label [for]="'param-' + param.name" class="text-xs font-medium text-neutral-800">

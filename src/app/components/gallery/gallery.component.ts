@@ -36,6 +36,7 @@ import {
 import { AuthService } from '../../services/auth.service';
 import { ImageSourcePipe } from '../../services/image-source.pipe';
 import { ImageService } from '../../services/image.service';
+import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
@@ -51,6 +52,7 @@ type PreviewTab = 'original' | 'result';
     DecimalPipe,
     RouterLink,
     ImageSourcePipe,
+    CustomSelectComponent,
     StatusBadgeComponent,
     ProcessPanelComponent,
   ],
@@ -76,6 +78,10 @@ export class GalleryComponent {
   readonly status = signal<ImageStatus | undefined>(undefined);
   readonly statuses = Object.keys(IMAGE_STATUS_LABELS) as ImageStatus[];
   readonly statusLabels = IMAGE_STATUS_LABELS;
+  readonly statusOptions: ReadonlyArray<SelectOption<string>> = [
+    { value: '', label: 'Todos os status' },
+    ...this.statuses.map((opt) => ({ value: opt, label: this.statusLabels[opt] })),
+  ];
   readonly viewMode = signal<ViewMode>('grid');
   readonly search = signal('');
   readonly error = signal<string | null>(null);

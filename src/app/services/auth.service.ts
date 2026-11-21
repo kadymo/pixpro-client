@@ -2,7 +2,26 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { User, LoginDto, RegisterDto, AuthResponse } from '../models/auth.model';
-import {baseURL} from '../utils';
+import { baseURL } from '../utils';
+
+export function isJwtExpired(token: string, nowMs = Date.now()): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(
+      base64.length + ((4 - (base64.length % 4)) % 4),
+      '=',
+    );
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    if (typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+      return false;
+    }
+    return nowMs >= payload.exp * 1000;
+  } catch {
+    return false;
+  }
+}
 
 @Injectable({
   providedIn: 'root',
@@ -16,23 +35,41 @@ export class AuthService {
   );
   readonly currentUser$ = this.currentUserSubject.asObservable();
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(private readonly http: HttpClient) { }
 
   private loadUserFromStorage(): User | null {
     try {
       const data = localStorage.getItem(this.storageKey);
-      return data ? JSON.parse(data) : null;
+      if (!data) return null;
+      const parsed = JSON.parse(data) as User | null;
+      if (!parsed?.token || isJwtExpired(parsed.token)) {
+        localStorage.removeItem(this.storageKey);
+        return null;
+      }
+      return parsed;
     } catch {
+      localStorage.removeItem(this.storageKey);
       return null;
     }
   }
 
   get currentUser(): User | null {
-    return this.currentUserSubject.value;
+    const user = this.currentUserSubject.value;
+    if (user?.token && isJwtExpired(user.token)) {
+      localStorage.removeItem(this.storageKey);
+      queueMicrotask(() => {
+        if (this.currentUserSubject.value === user) {
+          this.currentUserSubject.next(null);
+        }
+      });
+      return null;
+    }
+    return user;
   }
 
   isAuthenticated(): boolean {
-    return !!this.currentUser?.token;
+    const user = this.currentUser;
+    return !!user?.token;
   }
 
   login(credentials: LoginDto): Observable<AuthResponse> {

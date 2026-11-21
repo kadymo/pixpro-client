@@ -31,6 +31,7 @@ import {
 import { ImageSummary } from '../../models/image.model';
 import { JobsService } from '../../services/jobs.service';
 import { ModelsService } from '../../services/models.service';
+import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
 
 function integerValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -64,7 +65,7 @@ const MODEL_TYPE_LABELS: Record<AiModelType, string> = {
 @Component({
   selector: 'app-process-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, CustomSelectComponent],
   templateUrl: './process-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -96,6 +97,28 @@ export class ProcessPanelComponent implements OnInit {
       return list[0].originalFilename;
     }
     return `${list.length} imagens selecionadas`;
+  });
+
+  readonly modelOptions = computed<ReadonlyArray<SelectOption<string>>>(() =>
+    this.models().map((model) => ({
+      value: model.id,
+      label: `${model.name} (${this.typeLabels[model.type]})`,
+    })),
+  );
+
+  readonly paramSelectOptions = computed(() => {
+    const map = new Map<string, ReadonlyArray<SelectOption<unknown>>>();
+    const active = this.selectedModel();
+    if (!active) return map;
+    for (const param of active.parameters) {
+      if (Array.isArray(param.options) && param.options.length > 0) {
+        map.set(
+          param.name,
+          param.options.map((opt) => ({ value: opt, label: String(opt) })),
+        );
+      }
+    }
+    return map;
   });
 
   ngOnInit(): void {
@@ -133,11 +156,6 @@ export class ProcessPanelComponent implements OnInit {
     this.isNotReadyConflict.set(false);
     this.serverFieldErrors.set({});
     this.buildForm(found);
-  }
-
-  onModelSelectChange(event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    this.selectModel(select.value);
   }
 
   private buildForm(model: AiModel | null): void {
