@@ -15,9 +15,9 @@ import {
 })
 export class ProcessingApiClient {
   /**
-   * Default Gateway base URL (can be overridden for Prism mock server on :4010).
+   * Default relative gateway base URL (proxied via /api in dev & Nginx; overridable for Prism on :4010).
    */
-  private baseUrl = 'http://localhost:3000';
+  private baseUrl = '';
 
   constructor(private readonly http: HttpClient) {}
 
