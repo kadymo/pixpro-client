@@ -1,4 +1,11 @@
-export type ImageStatus = 'UPLOADED' | 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+import type { AiModelType } from '../api/generated/openapi.types';
+
+export type ImageStatus =
+  | 'UPLOADED'
+  | 'QUEUED'
+  | 'PROCESSING'
+  | 'COMPLETED'
+  | 'FAILED';
 
 export const IMAGE_STATUS_LABELS: Record<ImageStatus, string> = {
   UPLOADED: 'Enviada',
@@ -8,7 +15,25 @@ export const IMAGE_STATUS_LABELS: Record<ImageStatus, string> = {
   FAILED: 'Falhou',
 };
 
-export const TERMINAL_IMAGE_STATUSES: readonly ImageStatus[] = ['COMPLETED', 'FAILED'];
+export const TERMINAL_IMAGE_STATUSES: readonly ImageStatus[] = [
+  'COMPLETED',
+  'FAILED',
+];
+
+export interface DetectedObjectItem {
+  class: string;
+  confidence: number;
+  bbox: number[];
+}
+
+export interface ImageResultMetadata {
+  width?: number;
+  height?: number;
+  mimeType?: string;
+  sizeBytes?: number;
+  executionTimeMs?: number;
+  detectedObjects?: DetectedObjectItem[];
+}
 
 export interface ImageSummary {
   id: string;
@@ -20,6 +45,12 @@ export interface ImageSummary {
   url: string;
   thumbnailUrl: string;
   createdAt: string;
+  latestJobId?: string | null;
+  modelId?: string | null;
+  modelType?: AiModelType | null;
+  resultUrl?: string | null;
+  resultMetadata?: ImageResultMetadata | null;
+  errorMessage?: string | null;
 }
 
 export type UploadEvent =
@@ -29,11 +60,11 @@ export type UploadEvent =
 export type ImageResponse = {
   items: ImageSummary[];
   meta: {
-    "page": number,
-    "limit": number,
-    "total": number,
-    "totalPages": number,
-    "hasNext": boolean,
-    "hasPrev": boolean
-  }
-}
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+    hasNext: boolean;
+    hasPrev: boolean;
+  };
+};

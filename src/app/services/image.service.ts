@@ -57,6 +57,13 @@ export class ImageService {
     return this.http.get<ImageResponse>(this.apiUrl, { headers: this.authHeaders(), params });
   }
 
+  getImageSummary(id: string): Observable<ImageSummary> {
+    return this.http.get<ImageSummary>(
+      `${this.apiUrl}/${encodeURIComponent(id)}/summary`,
+      { headers: this.authHeaders() },
+    );
+  }
+
   watchStatus(id: string): Observable<ImageStatus> {
     return timer(0, 1000).pipe(
       exhaustMap(() =>

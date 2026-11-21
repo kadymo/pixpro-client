@@ -9,13 +9,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideX } from '@ng-icons/lucide';
 
 import { ImageSummary } from '../../models/image.model';
 
 @Component({
   selector: 'app-image-preview',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, NgIcon],
+  viewProviders: [provideIcons({ lucideX })],
   template: `
     <dialog
       #dialog
@@ -41,19 +44,7 @@ import { ImageSummary } from '../../models/image.model';
                  rounded-lg text-neutral-500 transition-colors
                  hover:bg-neutral-100 hover:text-neutral-900"
         >
-          <svg
-            class="h-4 w-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-            aria-hidden="true"
-          >
-            <path
-              stroke-linecap="round"
-              stroke-width="2"
-              d="m6 6 12 12M6 18 18 6"
-            />
-          </svg>
+          <ng-icon name="lucideX" size="16" aria-hidden="true" />
         </button>
       </div>
 
