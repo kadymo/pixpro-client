@@ -29,6 +29,37 @@ describe('ImageService', () => {
 
   afterEach(() => http.verify());
 
+  it('envia múltiplas imagens para o endpoint batch usando arquivos multipart', () => {
+    const files = [
+      new File(['primeira'], 'primeira.png', { type: 'image/png' }),
+      new File(['segunda'], 'segunda.jpg', { type: 'image/jpeg' }),
+    ];
+    const events: unknown[] = [];
+
+    service.uploadBatch(files).subscribe((event) => events.push(event));
+
+    const request = http.expectOne(`${api}/batch`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.headers.get('Authorization')).toBe('******');
+    const formData = request.request.body as FormData;
+    expect((formData.getAll('files') as File[]).map((file) => file.name))
+      .toEqual(files.map((file) => file.name));
+    const results = [
+      { filename: 'foto.png', success: true as const, image },
+      {
+        filename: 'segunda.jpg',
+        success: true as const,
+        image: { ...image, id: 'photo-2', originalFilename: 'segunda.jpg' },
+      },
+    ];
+    request.flush({ results });
+
+    expect(events).toContain(jasmine.objectContaining({
+      type: 'completed',
+      data: results,
+    }));
+  });
+
   it('espera pela projeção, evita requisições simultâneas e para no estado final', fakeAsync(() => {
     const seen: ImageStatus[] = [];
     const complete = jasmine.createSpy('complete');
