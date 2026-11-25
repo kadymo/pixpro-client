@@ -5,7 +5,7 @@ import {
   switchMap, takeUntil, takeWhile, throwError, timeout, timer,
 } from 'rxjs';
 import {
-  ImageResponse, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES, UploadEvent,
+  BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES, UploadEvent,
 } from '../models/image.model';
 import { baseURL } from '../utils';
 import { AuthService } from './auth.service';
@@ -44,6 +44,37 @@ export class ImageService {
               if (!event.body) throw new Error('Resposta de upload vazia.');
               return { type: 'completed', data: event.body };
             }
+            default:
+              return { type: 'progress', percent: 0 };
+          }
+        }),
+      );
+  }
+
+  uploadBatch(files: File[], projectId?: string): Observable<BatchUploadEvent> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('files', file));
+    if (projectId) {
+      formData.append('projectId', projectId);
+    }
+
+    return this.http
+      .post<{ results: BatchUploadResult[] }>(`${this.apiUrl}/batch`, formData, {
+        headers: this.authHeaders(),
+        reportProgress: true,
+        observe: 'events',
+      })
+      .pipe(
+        map((event: HttpEvent<{ results: BatchUploadResult[] }>): BatchUploadEvent => {
+          switch (event.type) {
+            case HttpEventType.UploadProgress: {
+              const total = event.total ?? files.reduce((size, file) => size + file.size, 0);
+              const percent = total > 0 ? Math.round((event.loaded / total) * 100) : 0;
+              return { type: 'progress', percent };
+            }
+            case HttpEventType.Response:
+              if (!event.body?.results?.length) throw new Error('Resposta de upload em lote vazia.');
+              return { type: 'completed', data: event.body.results };
             default:
               return { type: 'progress', percent: 0 };
           }
@@ -119,3 +150,7 @@ export class ImageService {
       : new HttpHeaders();
   }
 }
+
+export type BatchUploadEvent =
+  | { type: 'progress'; percent: number }
+  | { type: 'completed'; data: BatchUploadResult[] };

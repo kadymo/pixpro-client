@@ -53,6 +53,14 @@ export interface ImageSummary {
   errorMessage?: string | null;
 }
 
+export type BatchUploadResult =
+  | { filename: string; success: true; image: ImageSummary }
+  | {
+      filename: string;
+      success: false;
+      error: { statusCode: number; message: string };
+    };
+
 export type UploadEvent =
   | { type: 'progress'; percent: number }
   | { type: 'completed'; data: ImageSummary };

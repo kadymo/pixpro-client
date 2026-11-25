@@ -1,4 +1,4 @@
-<div class="max-w-xl mx-auto space-y-6">
+<div class="max-w-3xl mx-auto space-y-6">
   <div>
     <h1 class="text-xl font-semibold tracking-tight text-neutral-900">
       Enviar Imagem
@@ -17,7 +17,7 @@
     </button>
   </div>
 
-  <div *ngIf="uploadedImage as image; else uploadForm" class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-5">
+  <div *ngIf="uploadedImage as image; else batchOrUpload" class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-5">
     <div class="flex items-center justify-between gap-3 pb-4 border-b border-neutral-100">
       <div class="flex items-center gap-3">
         <div class="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-900">
@@ -190,13 +190,68 @@
     </div>
   </div>
 
+  <ng-template #batchOrUpload>
+    <div *ngIf="batchResults.length > 0; else uploadForm" class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-neutral-100">
+        <div>
+          <h2 class="text-sm font-semibold text-neutral-900">Uploads concluídos</h2>
+          <p class="text-xs text-neutral-500">
+            {{ batchSuccessCount }} de {{ batchResults.length }} imagens enviadas com sucesso.
+            Cada arquivo é processado individualmente.
+          </p>
+        </div>
+        <a routerLink="/gallery" class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-700 underline">
+          <ng-icon name="lucideImages" size="14" aria-hidden="true" />
+          <span>Ver na galeria</span>
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <article *ngFor="let result of batchResults" class="flex min-w-0 items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+          <ng-container *ngIf="result.success; else failedBatchResult">
+            <div class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-md bg-neutral-200">
+              <img
+                *ngIf="(result.image.thumbnailUrl || result.image.url) | imageSource | async as thumbnail"
+                [src]="thumbnail"
+                [alt]="result.image.originalFilename"
+                class="h-full w-full object-cover"
+              />
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <p class="truncate text-xs font-medium text-neutral-900" [title]="result.image.originalFilename">
+                {{ result.image.originalFilename }}
+              </p>
+              <app-status-badge [status]="result.image.status"></app-status-badge>
+            </div>
+          </ng-container>
+          <ng-template #failedBatchResult>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-xs font-medium text-neutral-900" [title]="result.filename">
+                {{ result.filename }}
+              </p>
+              <p class="text-xs text-red-700">{{ batchResultError(result) }}</p>
+            </div>
+          </ng-template>
+        </article>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="button" (click)="reset()"
+          class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-neutral-800">
+          <ng-icon name="lucideUpload" size="14" aria-hidden="true" />
+          <span>Enviar mais imagens</span>
+        </button>
+      </div>
+    </div>
+  </ng-template>
+
   <ng-template #uploadForm>
     <div class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm">
-      <input #fileInput type="file" class="hidden" accept="image/jpeg,image/png,image/webp"
+      <input #fileInput type="file" class="hidden" multiple accept="image/jpeg,image/png,image/webp"
         (change)="onFileSelected($event)" />
 
       <!-- Zona de Drop -->
-      <button *ngIf="!selectedFile" type="button"
+      <button *ngIf="selectedUploads.length === 0" type="button"
         class="w-full border-2 border-dashed border-neutral-300 hover:border-neutral-900 rounded-lg p-10 flex flex-col items-center justify-center text-center cursor-pointer bg-neutral-50/50 hover:bg-neutral-100/50 transition-colors"
         [class.border-neutral-900]="isDragging" [class.bg-neutral-100]="isDragging" (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave($event)" (drop)="onDrop($event)" (click)="fileInput.click()">
@@ -205,28 +260,48 @@
         </span>
 
         <span class="text-sm font-medium text-neutral-900 mb-1">
-          Arraste e solte uma imagem aqui ou clique para selecionar
+          Arraste e solte imagens aqui ou clique para selecionar
         </span>
         <span class="text-xs text-neutral-400">
-          JPEG, PNG ou WebP até 10 MB
+          JPEG, PNG ou WebP até 10 MB cada (máximo de {{ maxImages }} imagens)
         </span>
       </button>
 
-      <!-- Pré-visualização da imagem selecionada -->
-      <div *ngIf="selectedFile as file" class="space-y-4">
-        <div class="flex items-center gap-4 p-3 bg-neutral-50 rounded-lg border border-neutral-200">
-          <div class="w-16 h-16 bg-neutral-200 rounded-md overflow-hidden flex-shrink-0">
-            <img *ngIf="previewUrl as preview" [src]="preview" [alt]="file.name" class="w-full h-full object-cover" />
-          </div>
+      <div *ngIf="selectedUploads.length > 0" class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xs font-medium text-neutral-700">
+            {{ selectedUploads.length }} / {{ maxImages }} imagens selecionadas
+          </p>
+          <button type="button" (click)="fileInput.click()" [disabled]="isUploading || selectedUploads.length >= maxImages"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50">
+            <ng-icon name="lucideImage" size="14" aria-hidden="true" />
+            <span>Adicionar imagens</span>
+          </button>
+        </div>
 
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-medium text-neutral-900 truncate" [title]="file.name">
-              {{ file.name }}
-            </p>
-            <p class="text-xs text-neutral-500">
-              {{ formatBytes(file.size) }}
-            </p>
-          </div>
+        <p *ngIf="selectedUploads.length >= maxImages" role="status"
+          class="rounded-lg border border-yellow-300 bg-yellow-50 px-3.5 py-2.5 text-xs font-medium text-yellow-800">
+          Limite de 10 imagens atingido. Não é possível adicionar mais imagens.
+        </p>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <article *ngFor="let selected of selectedUploads; let i = index"
+            class="flex min-w-0 items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+            <div class="h-14 w-14 flex-shrink-0 overflow-hidden rounded-md bg-neutral-200">
+              <img [src]="selected.previewUrl" [alt]="selected.file.name" class="h-full w-full object-cover" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-xs font-medium text-neutral-900" [title]="selected.file.name">
+                {{ selected.file.name }}
+              </p>
+              <p class="text-xs text-neutral-500">{{ formatBytes(selected.file.size) }}</p>
+            </div>
+            <button type="button" (click)="removeSelectedFile(i)" [disabled]="isUploading"
+              [attr.aria-label]="'Remover ' + selected.file.name"
+              class="flex-shrink-0 rounded p-1 text-neutral-400 hover:bg-neutral-200 hover:text-neutral-700 disabled:opacity-50">
+              <ng-icon name="lucideX" size="14" aria-hidden="true" />
+            </button>
+          </article>
         </div>
 
         <!-- Barra de progresso durante o upload -->
@@ -250,7 +325,7 @@
           <button type="button" (click)="upload()"
             class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg shadow-sm transition-colors">
             <ng-icon name="lucideCheck" size="14" aria-hidden="true" />
-            <span>Confirmar envio</span>
+            <span>Enviar {{ selectedUploads.length }} {{ selectedUploads.length === 1 ? 'imagem' : 'imagens' }}</span>
           </button>
         </div>
       </div>
