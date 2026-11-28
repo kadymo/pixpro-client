@@ -7,6 +7,7 @@ import { ImageResponse, ImageStatus } from '../../models/image.model';
 import { AuthService } from '../../services/auth.service';
 import { ImageService } from '../../services/image.service';
 import { GalleryComponent } from './gallery.component';
+import { JobAcceptedResponse } from '../../api/generated/openapi.types';
 
 const user: User = {
   id: 'owner', token: 'jwt', name: 'Usuário', email: 'usuario@example.com',
@@ -26,6 +27,23 @@ function pageWith(status: ImageStatus, page = 1): ImageResponse {
       createdAt: '2026-11-19T12:00:00Z',
     }],
     meta: { page, limit: 20, total: 21, totalPages: 2, hasNext: page === 1, hasPrev: page === 2 },
+  };
+}
+
+function pageOf(count: number): ImageResponse {
+  return {
+    items: Array.from({ length: count }, (_, i) => ({
+      id: `photo-${i}`,
+      originalFilename: `foto-${i}.png`,
+      mimeType: 'image/png',
+      sizeBytes: 100,
+      status: 'UPLOADED' as ImageStatus,
+      projectId: null,
+      url: '',
+      thumbnailUrl: '',
+      createdAt: '2026-11-19T12:00:00Z',
+    })),
+    meta: { page: 1, limit: 20, total: count, totalPages: 1, hasNext: false, hasPrev: false },
   };
 }
 
@@ -145,4 +163,89 @@ describe('GalleryComponent', () => {
     expect(component.processTargetImages()?.map((i) => i.id)).toEqual([img.id]);
     fixture.destroy();
   }));
+  describe('seleção múltipla (S-2.3)', () => {
+    function setup(count: number) {
+      service.getAllImages.and.returnValue(of(pageOf(count)));
+      const fixture = TestBed.createComponent(GalleryComponent);
+      tick(0);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const boxes = Array.from(
+        root.querySelectorAll<HTMLInputElement>('[data-testid="select-image-checkbox"]'),
+      );
+      return { fixture, root, boxes };
+    }
+
+    it('marca imagens, mostra a barra de ações e abre o painel com as selecionadas', fakeAsync(() => {
+      const { fixture, root, boxes } = setup(3);
+      expect(root.querySelector('[data-testid="selection-bar"]')).toBeNull();
+
+      boxes[0].click();
+      boxes[2].click();
+      fixture.detectChanges();
+      expect(root.querySelector('[data-testid="selection-bar"]')?.textContent).toContain('2 de 10');
+
+      (root.querySelector('[data-testid="process-selected-btn"]') as HTMLButtonElement).click();
+      expect(fixture.componentInstance.processTargetImages()?.map((i) => i.id)).toEqual([
+        'photo-0',
+        'photo-2',
+      ]);
+      fixture.destroy();
+    }));
+
+    it('bloqueia a 11ª imagem: máximo de 10 por lote', fakeAsync(() => {
+      const { fixture, boxes } = setup(12);
+
+      boxes.slice(0, 10).forEach((box) => box.click());
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.selectedImages().length).toBe(10);
+      expect(boxes[10].disabled).toBeTrue();
+      expect(boxes[0].disabled).toBeFalse();
+      fixture.destroy();
+    }));
+
+    it('após o envio, atualiza cada imagem com o seu job, resume o resultado e limpa a seleção', fakeAsync(() => {
+      const { fixture, boxes } = setup(2);
+      const component = fixture.componentInstance;
+      boxes.forEach((box) => box.click());
+
+      const response: JobAcceptedResponse = {
+        jobId: 'job-0',
+        status: 'QUEUED',
+        queuedAt: '2026-11-20T12:01:00Z',
+        jobs: ['photo-0', 'photo-1'].map((imageId, i) => ({
+          id: `job-${i}`,
+          jobId: `job-${i}`,
+          imageId,
+          modelId: 'espcn-enhance',
+          modelType: 'ENHANCE' as const,
+          parameters: { scale: 2 },
+          status: 'QUEUED' as const,
+          sequence: 1,
+          queuedAt: '2026-11-20T12:01:00Z',
+        })),
+      };
+
+      component.onJobCreated(response);
+
+      expect(component.images().map((img) => img.latestJobId)).toEqual(['job-0', 'job-1']);
+      expect(component.images().every((img) => img.status === 'QUEUED')).toBeTrue();
+      expect(component.batchSummary()).toBe('2 imagens na fila');
+      expect(component.selectedImages().length).toBe(0);
+      fixture.destroy();
+    }));
+
+    it('descarta a seleção ao trocar de página', fakeAsync(() => {
+      const { fixture, boxes } = setup(3);
+      boxes[0].click();
+      expect(fixture.componentInstance.selectedImages().length).toBe(1);
+
+      fixture.componentInstance.loadImages(2);
+      tick(0);
+
+      expect(fixture.componentInstance.selectedImages().length).toBe(0);
+      fixture.destroy();
+    }));
+  });
 });

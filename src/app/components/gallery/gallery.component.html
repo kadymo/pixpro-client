@@ -56,6 +56,40 @@
     <p role="status" class="text-sm text-amber-800">{{ error() }}</p>
     }
 
+      @if (batchSummary(); as summary) {
+        <div role="status" data-testid="batch-summary"
+             class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">
+          <span>{{ summary }}</span>
+          <button type="button" (click)="batchSummary.set(null)" aria-label="Dispensar resumo"
+                  class="inline-flex items-center rounded-md p-1 text-emerald-800 hover:bg-emerald-100">
+            <ng-icon name="lucideX" size="14" aria-hidden="true" />
+          </button>
+        </div>
+      }
+
+      @if (selectedImages().length > 0) {
+        <div role="region" aria-label="Ações da seleção" data-testid="selection-bar"
+             class="sticky top-2 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-300 bg-white px-4 py-3 shadow-sm">
+          <p class="text-sm text-neutral-800" aria-live="polite">
+            <span class="font-semibold">{{ selectedImages().length }}</span> de {{ maxSelection }} selecionadas
+            @if (selectionLimitReached()) {
+              <span class="text-xs text-amber-700">· limite de {{ maxSelection }} imagens por lote</span>
+            }
+          </p>
+          <div class="flex items-center gap-2">
+            <button type="button" (click)="clearSelection()"
+                    class="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
+              Limpar seleção
+            </button>
+            <button type="button" data-testid="process-selected-btn" (click)="openBatchProcessPanel()"
+                    class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800">
+              <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
+              <span>Processar selecionadas</span>
+            </button>
+          </div>
+        </div>
+      }
+
     <div [attr.aria-busy]="loading()">
       @if (loading()) {
       <p role="status" class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
@@ -132,23 +166,32 @@
           </button>
 
           <div class="flex items-center justify-between gap-2 border-t border-neutral-100 px-4 py-2.5 bg-neutral-50/50">
-            @if (image.resultUrl) {
-            <button type="button" (click)="openImage(image)"
-              class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-medium text-emerald-700 hover:underline">
-              <ng-icon name="lucideEye" size="14" aria-hidden="true" />
-              <span>Ver resultado</span>
-            </button>
-            } @else {
-              <span class="whitespace-nowrap text-[11px] text-neutral-400">
+            <div class="flex min-w-0 items-center gap-3">
+              <input type="checkbox" data-testid="select-image-checkbox"
+                     [checked]="isSelected(image)"
+                     [disabled]="!isSelected(image) && selectionLimitReached()"
+                     (change)="toggleSelection(image, $event)"
+                     [attr.aria-label]="'Selecionar ' + image.originalFilename"
+                     class="h-4 w-4 shrink-0 rounded border-neutral-300 text-neutral-900 focus:ring-neutral-900 disabled:opacity-40" />
+
+              @if (image.resultUrl) {
+                <button type="button" (click)="openImage(image)"
+                        class="inline-flex items-center gap-1 whitespace-nowrap shrink-0 text-xs font-medium text-emerald-700 hover:underline">
+                  <ng-icon name="lucideEye" size="14" aria-hidden="true" />
+                  <span>Ver resultado</span>
+                </button>
+              } @else {
+                <span class="whitespace-nowrap text-[11px] text-neutral-400">
                 {{ image.status === 'PROCESSING' || image.status === 'QUEUED' ? 'Em andamento…' : 'Pronta para IA' }}
               </span>
               }
+            </div>
 
-              <button type="button" data-testid="open-process-panel-btn" (click)="openProcessPanel(image, $event)"
-                class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors">
-                <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
-                <span>Processar</span>
-              </button>
+            <button type="button" data-testid="open-process-panel-btn" (click)="openProcessPanel(image, $event)"
+                    class="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 transition-colors">
+              <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
+              <span>Processar</span>
+            </button>
           </div>
         </li>
         }

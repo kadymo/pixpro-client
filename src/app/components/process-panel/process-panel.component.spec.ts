@@ -191,4 +191,83 @@ describe('ProcessPanelComponent', () => {
     expect(retryBtn).not.toBeNull();
     expect(root.textContent).toContain('A imagem ainda está sendo preparada.');
   });
+  describe('lote (S-2.3)', () => {
+    const SECOND_IMAGE: ImageSummary = {
+      ...MOCK_IMAGE,
+      id: '9d1c6a52-5f0e-4a54-9a8a-0d4a0f1d2b11',
+      originalFilename: 'outra.png',
+    };
+
+    beforeEach(() => {
+      fixture.componentRef.setInput('images', [MOCK_IMAGE, SECOND_IMAGE]);
+      fixture.detectChanges();
+    });
+
+    it('envia todos os imageIds do lote na ordem recebida', () => {
+      jobsService.createJob.and.returnValue(
+        of({
+          jobId: 'j1',
+          status: 'QUEUED',
+          queuedAt: '2026-11-20T12:01:00Z',
+          jobs: [],
+        } as JobAcceptedResponse),
+      );
+
+      fixture.componentInstance.submit();
+
+      expect(jobsService.createJob).toHaveBeenCalledWith({
+        imageIds: [MOCK_IMAGE.id, SECOND_IMAGE.id],
+        modelId: 'espcn-enhance',
+        parameters: { scale: 2 },
+      });
+    });
+
+    it('lista o arquivo que bloqueou o lote no erro 409', () => {
+      jobsService.createJob.and.returnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 409,
+              error: {
+                code: 'IMAGE_NOT_READY',
+                message: 'A imagem ainda está sendo preparada para processamento.',
+                details: [{ field: 'imageIds[1]', message: 'Imagem ainda não disponível.' }],
+              },
+            }),
+        ),
+      );
+
+      fixture.componentInstance.submit();
+      fixture.detectChanges();
+
+      const list = (fixture.nativeElement as HTMLElement).querySelector(
+        '[data-testid="blocked-images"]',
+      );
+      expect(list?.textContent).toContain('outra.png');
+      expect(list?.textContent).not.toContain('foto.png');
+    });
+
+    it('mostra que há imagens duplicadas no erro 400', () => {
+      jobsService.createJob.and.returnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 400,
+              error: {
+                code: 'VALIDATION_FAILED',
+                message: 'O lote contém imagens duplicadas.',
+                details: [{ field: 'imageIds[1]', message: 'Imagem duplicada no lote.' }],
+              },
+            }),
+        ),
+      );
+
+      fixture.componentInstance.submit();
+      fixture.detectChanges();
+
+      const root = fixture.nativeElement as HTMLElement;
+      expect(root.textContent).toContain('O lote contém imagens duplicadas.');
+      expect(root.querySelector('[data-testid="blocked-images"]')?.textContent).toContain('outra.png');
+    });
+  });
 });

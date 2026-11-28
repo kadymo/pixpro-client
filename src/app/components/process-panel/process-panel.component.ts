@@ -102,6 +102,7 @@ export class ProcessPanelComponent implements OnInit {
   readonly submitError = signal<string | null>(null);
   readonly isNotReadyConflict = signal(false);
   readonly serverFieldErrors = signal<Record<string, string>>({});
+  readonly blockedFilenames = signal<string[]>([]);
 
   readonly typeLabels = MODEL_TYPE_LABELS;
   parametersForm = new FormGroup<Record<string, FormControl<unknown>>>({});
@@ -171,6 +172,7 @@ export class ProcessPanelComponent implements OnInit {
     this.isNotReadyConflict.set(false);
     this.serverFieldErrors.set({});
     this.buildForm(found);
+    this.blockedFilenames.set([]);
   }
 
   private buildForm(model: AiModel | null): void {
@@ -239,6 +241,7 @@ export class ProcessPanelComponent implements OnInit {
   }
 
   submit(): void {
+    this.blockedFilenames.set([]);
     const model = this.selectedModel();
     if (!model || this.submitting()) return;
 
@@ -287,6 +290,7 @@ export class ProcessPanelComponent implements OnInit {
 
   private handleSubmitError(err: unknown): void {
     if (err instanceof HttpErrorResponse) {
+      this.blockedFilenames.set(this.filenamesFromDetails(err.error?.details));
       if (err.status === 409) {
         this.isNotReadyConflict.set(true);
         this.submitError.set(
@@ -330,6 +334,21 @@ export class ProcessPanelComponent implements OnInit {
     this.submitError.set(
       'Erro de comunicação ao iniciar o processamento da imagem.',
     );
+  }
+  /** imageIds[i] nos detalhes do erro -> nome do arquivo na posição i do lote enviado. */
+  private filenamesFromDetails(details: unknown): string[] {
+    if (!Array.isArray(details)) return [];
+    const images = this.images();
+    const names: string[] = [];
+    for (const item of details) {
+      if (item && typeof item === 'object') {
+        const field = (item as FieldErrorDetail).field;
+        const match = typeof field === 'string' ? /^imageIds\[(\d+)\]$/.exec(field) : null;
+        const image = match ? images[Number(match[1])] : undefined;
+        if (image) names.push(image.originalFilename);
+      }
+    }
+    return names;
   }
 
   cancel(): void {
