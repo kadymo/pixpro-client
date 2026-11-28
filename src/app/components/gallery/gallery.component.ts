@@ -58,6 +58,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
 
+const MAX_BATCH_SELECTION = 10;
+
 @Component({
   selector: 'app-gallery',
   standalone: true,
@@ -129,6 +131,18 @@ export class GalleryComponent {
       image.originalFilename.toLowerCase().includes(query),
     );
   });
+
+  readonly maxSelection = MAX_BATCH_SELECTION;
+  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
+  readonly batchSummary = signal<string | null>(null);
+
+  readonly selectedImages = computed(() => {
+    const ids = this.selectedIds();
+    return this.images().filter((image) => ids.has(image.id));
+  });
+  readonly selectionLimitReached = computed(
+    () => this.selectedImages().length >= this.maxSelection,
+  );
 
   constructor() {
     this.auth.currentUser$
@@ -234,6 +248,8 @@ export class GalleryComponent {
     this.meta.set(null);
     this.closeImage();
     this.brokenThumbnails.set(new Map());
+    this.selectedIds.set(new Set());
+    this.batchSummary.set(null);
   }
 
   loadImages(page = this.requestedPage): void {
@@ -271,38 +287,71 @@ export class GalleryComponent {
   closeProcessPanel(): void {
     this.processTargetImages.set(null);
   }
+  isSelected(image: ImageSummary): boolean {
+    return this.selectedIds().has(image.id);
+  }
+
+  toggleSelection(image: ImageSummary, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    this.selectedIds.update((current) => {
+      const next = new Set(current);
+      if (!checked) {
+        next.delete(image.id);
+      } else if (this.selectedImages().length < this.maxSelection) {
+        next.add(image.id);
+      }
+      return next;
+    });
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set(new Set());
+  }
+
+  openBatchProcessPanel(): void {
+    const targets = this.selectedImages();
+    if (targets.length === 0) return;
+    this.batchSummary.set(null);
+    this.closeImage();
+    this.processTargetImages.set(targets);
+  }
 
   onJobCreated(response: JobAcceptedResponse): void {
-    const queuedIds = new Set(response.jobs.map((j) => j.imageId));
-    const firstJob = response.jobs[0];
+    const jobsByImage = new Map(response.jobs.map((job) => [job.imageId, job]));
 
     this.images.update((list) =>
-      list.map((img) =>
-        queuedIds.has(img.id)
+      list.map((img): ImageSummary => {
+        const job = jobsByImage.get(img.id);
+        return job
           ? {
-              ...img,
-              status: 'QUEUED',
-              latestJobId: firstJob?.jobId ?? response.jobId,
-              modelId: firstJob?.modelId ?? img.modelId,
-              modelType: firstJob?.modelType ?? img.modelType,
-              errorMessage: null,
-            }
-          : img,
-      ),
-    );
-
-    this.selectedImage.update((sel) =>
-      sel && queuedIds.has(sel.id)
-        ? {
-            ...sel,
+            ...img,
             status: 'QUEUED',
-            latestJobId: firstJob?.jobId ?? response.jobId,
-            modelId: firstJob?.modelId ?? sel.modelId,
-            modelType: firstJob?.modelType ?? sel.modelType,
+            latestJobId: job.jobId,
+            modelId: job.modelId,
+            modelType: job.modelType,
             errorMessage: null,
           }
-        : sel,
+          : img;
+      }),
     );
+
+    this.selectedImage.update((sel): ImageSummary | null => {
+      const job = sel ? jobsByImage.get(sel.id) : undefined;
+      return sel && job
+        ? {
+          ...sel,
+          status: 'QUEUED',
+          latestJobId: job.jobId,
+          modelId: job.modelId,
+          modelType: job.modelType,
+          errorMessage: null,
+        }
+        : sel;
+    });
+
+    const total = response.jobs.length;
+    this.batchSummary.set(`${total} ${total === 1 ? 'imagem' : 'imagens'} na fila`);
+    this.selectedIds.set(new Set());
 
     this.processTargetImages.set(null);
     this.pageRequests.next({
