@@ -18,7 +18,7 @@ import {
   ModelParameter,
   ModelsService,
 } from '../../services/models.service';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/auth/auth.service';
 
 export interface ModelTypeGroup {
   type: AiModelType;

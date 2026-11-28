@@ -4,8 +4,8 @@ import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { User } from '../../models/auth.model';
 import { ImageResponse, ImageStatus } from '../../models/image.model';
-import { AuthService } from '../../services/auth.service';
-import { ImageService } from '../../services/image.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { ImageService } from '../../services/image/image.service';
 import { GalleryComponent } from './gallery.component';
 
 const user: User = {

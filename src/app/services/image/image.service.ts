@@ -6,9 +6,9 @@ import {
 } from 'rxjs';
 import {
   BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES, UploadEvent,
-} from '../models/image.model';
-import { baseURL } from '../utils';
-import { AuthService } from './auth.service';
+} from '../../models/image.model';
+import { baseURL } from '../../utils';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class ImageService {

@@ -29,9 +29,9 @@ import {
   ImageSummary,
   TERMINAL_IMAGE_STATUSES,
 } from '../../models/image.model';
-import { AuthService } from '../../services/auth.service';
-import { ImageSourcePipe } from '../../services/image-source.pipe';
-import { ImageService } from '../../services/image.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { ImageSourcePipe } from '../../services/image/image-source.pipe';
+import { ImageService } from '../../services/image/image.service';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 

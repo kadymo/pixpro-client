@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ImageStatus, ImageSummary } from '../models/image.model';
-import { AuthService } from './auth.service';
+import { ImageStatus, ImageSummary } from '../../models/image.model';
+import { AuthService } from '../auth/auth.service';
 import { ImageService } from './image.service';
 
 describe('ImageService', () => {
@@ -40,7 +40,9 @@ describe('ImageService', () => {
 
     const request = http.expectOne(`${api}/batch`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.headers.get('Authorization')).toBe('******');
+    expect(request.request.headers.get('Authorization')).toBe(
+      'Bearer test-token',
+    );
     const formData = request.request.body as FormData;
     expect((formData.getAll('files') as File[]).map((file) => file.name))
       .toEqual(files.map((file) => file.name));

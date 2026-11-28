@@ -7,7 +7,7 @@ import {
   ModelParameter,
 } from '../api/generated/openapi.types';
 import { ProcessingApiClient } from '../api/generated/processing-api.client';
-import { AuthService } from './auth.service';
+import { AuthService } from './auth/auth.service';
 
 export type { AiModel, AiModelType, ModelParameter };
 

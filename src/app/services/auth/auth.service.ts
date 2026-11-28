@@ -1,8 +1,8 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
-import { User, LoginDto, RegisterDto, AuthResponse } from '../models/auth.model';
-import { baseURL } from '../utils';
+import { User, LoginDto, RegisterDto, AuthResponse } from '../../models/auth.model';
+import { baseURL } from '../../utils';
 
 export function isJwtExpired(token: string, nowMs = Date.now()): boolean {
   const parts = token.split('.');

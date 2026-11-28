@@ -4,9 +4,9 @@ import { Observable } from 'rxjs';
 import {
   CreateJobRequest,
   JobAcceptedResponse,
-} from '../api/generated/openapi.types';
-import { ProcessingApiClient } from '../api/generated/processing-api.client';
-import { AuthService } from './auth.service';
+} from '../../api/generated/openapi.types';
+import { ProcessingApiClient } from '../../api/generated/processing-api.client';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable({
   providedIn: 'root',

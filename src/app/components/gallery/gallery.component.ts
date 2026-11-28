@@ -33,9 +33,9 @@ import {
   ImageSummary,
   TERMINAL_IMAGE_STATUSES,
 } from '../../models/image.model';
-import { AuthService } from '../../services/auth.service';
-import { ImageSourcePipe } from '../../services/image-source.pipe';
-import { ImageService } from '../../services/image.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { ImageSourcePipe } from '../../services/image/image-source.pipe';
+import { ImageService } from '../../services/image/image.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronLeft,

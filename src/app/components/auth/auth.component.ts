@@ -10,7 +10,7 @@ import {
   lucideUser,
   lucideUserPlus,
 } from '@ng-icons/lucide';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/auth/auth.service';
 
 @Component({
   selector: 'app-auth',
