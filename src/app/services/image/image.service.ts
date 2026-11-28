@@ -82,10 +82,28 @@ export class ImageService {
       );
   }
 
-  getAllImages(page = 1, limit = 20, status?: ImageStatus): Observable<ImageResponse> {
-    let params = new HttpParams().set('page', page).set('limit', limit);
-    if (status) params = params.set('status', status);
-    return this.http.get<ImageResponse>(this.apiUrl, { headers: this.authHeaders(), params });
+  getAllImages(
+    page = 1,
+    limit = 20,
+    status?: ImageStatus,
+    projectId?: string,
+  ): Observable<ImageResponse> {
+    let params = new HttpParams()
+      .set('page', page)
+      .set('limit', limit);
+
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    if (projectId) {
+      params = params.set('projectId', projectId);
+    }
+
+    return this.http.get<ImageResponse>(this.apiUrl, {
+      headers: this.authHeaders(),
+      params,
+    });
   }
 
   getImageSummary(id: string): Observable<ImageSummary> {

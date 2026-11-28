@@ -54,6 +54,7 @@ import {
 import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
 
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
@@ -71,6 +72,7 @@ type PreviewTab = 'original' | 'result';
     CustomSelectComponent,
     StatusBadgeComponent,
     ProcessPanelComponent,
+    ProjectSidebarComponent,
   ],
   viewProviders: [
     provideIcons({
@@ -130,11 +132,23 @@ export class GalleryComponent {
     );
   });
 
+  readonly projectId = signal<string | undefined>(undefined);
+
+  setProject(projectId?: string): void {
+    if (this.projectId() === projectId) return;
+
+    this.projectId.set(projectId);
+    this.search.set('');
+    this.processTargetImages.set(null);
+    this.loadImages(1);
+  }
+
   constructor() {
     this.auth.currentUser$
       .pipe(
         switchMap((user) => {
           this.requestedPage = 1;
+          this.projectId.set(undefined);
           this.status.set(undefined);
           this.search.set('');
           this.clearPage();
@@ -194,10 +208,17 @@ export class GalleryComponent {
       this.loading.set(true);
     }
     const status = this.status();
+    const projectId = this.projectId();
 
     return timer(0, 2000).pipe(
       exhaustMap(() =>
-        this.imageService.getAllImages(page, this.pageSize, status).pipe(
+        this.imageService.getAllImages(
+          page,
+          this.pageSize,
+          status,
+          projectId
+        )
+          .pipe(
           timeout({ first: 8000 }),
           map((response) => ({ kind: 'loaded', response }) as const),
           catchError((error: unknown) => {
