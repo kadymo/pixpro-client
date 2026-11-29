@@ -143,4 +143,50 @@ describe('ProjectSidebarComponent', () => {
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.componentInstance.signedIn()).toBeFalse();
   });
+
+  it('abre a criação e permite fechar o formulário', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    const component = fixture.componentInstance;
+
+    component.openCreate();
+    fixture.detectChanges();
+
+    expect(component.editorOpen()).toBeTrue();
+    expect(component.editingProject()).toBeNull();
+
+    expect(
+      fixture.nativeElement.querySelector('app-project-form'),
+    ).not.toBeNull();
+
+    component.closeEditor();
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('app-project-form'),
+    ).toBeNull();
+  });
+
+  it('atualiza o projeto salvo sem alterar o filtro selecionado', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    const component = fixture.componentInstance;
+    const selected = jasmine.createSpy('selected');
+
+    component.projectSelected.subscribe(selected);
+    component.openEdit(project);
+
+    const updated = {
+      ...project,
+      name: 'Fotos selecionadas',
+    };
+
+    service.list.and.returnValue(of([updated]));
+
+    component.onProjectSaved(updated);
+
+    expect(component.projects()).toEqual([updated]);
+    expect(component.editorOpen()).toBeFalse();
+    expect(component.notice()).toBe('Projeto atualizado.');
+    expect(selected).not.toHaveBeenCalled();
+    expect(service.list).toHaveBeenCalledTimes(2);
+  });
 });

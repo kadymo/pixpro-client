@@ -24,6 +24,30 @@
       Entre para ver seus projetos.
     </p>
   } @else {
+    <div class="mb-4 space-y-3">
+      <button
+        type="button"
+        (click)="openCreate()"
+        [disabled]="editorOpen()"
+        class="w-full rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+      >
+        Novo projeto
+      </button>
+
+      @if (editorOpen()) {
+        <app-project-form
+          [project]="editingProject()"
+          (saved)="onProjectSaved($event)"
+          (cancelled)="closeEditor()"
+        />
+      }
+
+      @if (notice(); as message) {
+        <p role="status" class="text-sm text-emerald-700">
+          {{ message }}
+        </p>
+      }
+    </div>
     <nav aria-label="Filtrar imagens por projeto" class="space-y-1">
       <button
         type="button"
@@ -77,25 +101,37 @@
         }
 
         @for (project of projects(); track project.id) {
-          <button
-            type="button"
-            (click)="select(project.id)"
-            [attr.aria-pressed]="selectedProjectId() === project.id"
-            [class.bg-neutral-100]="selectedProjectId() === project.id"
-            [attr.aria-label]="project.name + ', ' + project.imageCount + ' imagens'"
-            class="flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100"
-          >
-            <span class="min-w-0 truncate" [title]="project.name">
-              {{ project.name }}
-            </span>
-
-            <span
-              aria-hidden="true"
-              class="shrink-0 rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
+          <div class="flex items-center gap-1">
+            <button
+              type="button"
+              (click)="select(project.id)"
+              [attr.aria-pressed]="selectedProjectId() === project.id"
+              [class.bg-neutral-100]="selectedProjectId() === project.id"
+              [attr.aria-label]="project.name + ', ' + project.imageCount + ' imagens'"
+              class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100"
             >
-              {{ project.imageCount }}
-            </span>
-          </button>
+      <span class="min-w-0 truncate" [title]="project.name">
+        {{ project.name }}
+      </span>
+
+              <span
+                aria-hidden="true"
+                class="shrink-0 rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
+              >
+        {{ project.imageCount }}
+      </span>
+            </button>
+
+            <button
+              type="button"
+              (click)="openEdit(project)"
+              [disabled]="editorOpen()"
+              [attr.aria-label]="'Editar projeto ' + project.name"
+              class="shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-neutral-600 hover:bg-neutral-100 disabled:opacity-50"
+            >
+              Editar
+            </button>
+          </div>
         }
       </div>
     </nav>
