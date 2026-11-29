@@ -54,6 +54,10 @@ import { CustomSelectComponent, type SelectOption } from '../custom-select/custo
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
+import {
+  ProjectImageActionsComponent,
+  ProjectImagesChanged,
+} from '../project-image-actions/project-image-actions.component';
 
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
@@ -72,6 +76,7 @@ type PreviewTab = 'original' | 'result';
     StatusBadgeComponent,
     ProcessPanelComponent,
     ProjectSidebarComponent,
+    ProjectImageActionsComponent
   ],
   viewProviders: [
     provideIcons({
@@ -104,6 +109,8 @@ export class GalleryComponent {
     preserveExisting: boolean;
   }>();
   private requestedPage = 1;
+  private readonly projectSidebar =
+    viewChild(ProjectSidebarComponent);
 
   readonly images = signal<ImageSummary[]>([]);
   readonly loading = signal(false);
@@ -123,6 +130,9 @@ export class GalleryComponent {
   readonly previewTab = signal<PreviewTab>('result');
   readonly processTargetImages = signal<ImageSummary[] | null>(null);
   readonly brokenThumbnails = signal(new Map<string, string>());
+  readonly selectedImages = signal<ImageSummary[]>([]);
+  readonly organizationMessage = signal<string | null>(null);
+  readonly selectionError = signal<string | null>(null);
 
   readonly filteredImages = computed(() => {
     const query = this.search().trim().toLowerCase();
@@ -189,6 +199,12 @@ export class GalleryComponent {
         }
         this.error.set(null);
         this.images.set(items);
+        // Atualiza os dados das imagens selecionadas com a leitura mais recente.
+        // Imagens que saíram da página deixam de estar selecionadas.
+        this.selectedImages.update((selected) => {
+          const selectedIds = new Set(selected.map((image) => image.id));
+          return items.filter((image) => selectedIds.has(image.id));
+        });
         this.meta.set(meta);
         this.selectedImage.update((selected) => {
           if (!selected) return null;
@@ -240,6 +256,9 @@ export class GalleryComponent {
   }
 
   private clearPage(): void {
+    this.clearSelection();
+    this.organizationMessage.set(null);
+    this.processTargetImages.set(null);
     this.loading.set(false);
     this.error.set(null);
     this.images.set([]);
@@ -341,5 +360,71 @@ export class GalleryComponent {
 
     this.processTargetImages.set(null);
     this.loadImages(1);
+  }
+
+  isImageSelected(imageId: string): boolean {
+    return this.selectedImages().some(
+      (image) => image.id === imageId,
+    );
+  }
+
+  toggleImageSelection(image: ImageSummary): void {
+    this.selectionError.set(null);
+
+    if (this.isImageSelected(image.id)) {
+      this.selectedImages.update((images) =>
+        images.filter((item) => item.id !== image.id),
+      );
+      return;
+    }
+
+    if (this.selectedImages().length >= 100) {
+      this.selectionError.set(
+        'Selecione no máximo 100 imagens por operação.',
+      );
+      return;
+    }
+
+    this.selectedImages.update((images) => [...images, image]);
+  }
+
+  selectVisibleImages(): void {
+    const images = this.filteredImages();
+
+    if (images.length > 100) {
+      this.selectionError.set(
+        'Selecione no máximo 100 imagens por operação.',
+      );
+      return;
+    }
+
+    this.selectionError.set(null);
+    this.selectedImages.set([...images]);
+  }
+
+  clearSelection(): void {
+    this.selectedImages.set([]);
+    this.selectionError.set(null);
+  }
+
+  onProjectImagesChanged(change: ProjectImagesChanged): void {
+    const successful = new Set(change.imageIds);
+
+    // Se houver falha parcial, mantém selecionadas as imagens
+    // cujas operações não foram confirmadas.
+    this.selectedImages.update((images) =>
+      images.filter((image) => !successful.has(image.id)),
+    );
+
+    this.organizationMessage.set(change.message);
+
+    // A contagem vem dos vínculos do Projects, já confirmados.
+    this.projectSidebar()?.reload();
+
+    // Preserva a lista enquanto o modelo de leitura sincroniza.
+    this.pageRequests.next({
+      page: this.requestedPage,
+      preserveExisting: true,
+    });
   }
 }

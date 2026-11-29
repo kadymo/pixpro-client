@@ -1,0 +1,89 @@
+<section
+  aria-label="Organizar imagens selecionadas"
+  [attr.aria-busy]="busy()"
+  class="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+>
+  <p class="text-sm font-semibold text-neutral-900">
+    {{ images.length }}
+    {{ images.length === 1 ? 'imagem selecionada' : 'imagens selecionadas' }}
+  </p>
+
+  @if (loading()) {
+    <p role="status" class="text-sm text-neutral-600">
+      Carregando projetos...
+    </p>
+  }
+
+  @if (loadError(); as message) {
+    <div class="text-sm text-red-700">
+      <p role="alert">{{ message }}</p>
+      <button
+        type="button"
+        (click)="loadProjects()"
+        [disabled]="loading() || busy()"
+        class="mt-1 font-medium underline"
+      >
+        Tentar novamente
+      </button>
+    </div>
+  }
+
+  @if (!loading() && !loadError() && projects().length === 0) {
+    <p class="text-sm text-neutral-600">
+      Crie um projeto na barra lateral para mover suas imagens.
+    </p>
+  }
+
+  <div class="flex flex-wrap items-end gap-3">
+    <label class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+      <span class="text-sm font-medium text-neutral-700">
+        Projeto de destino
+      </span>
+
+      <select
+        [value]="destination()"
+        (change)="setDestination($event)"
+        [disabled]="busy() || loading() || !!loadError()"
+        class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+      >
+        <option value="">Selecione um projeto</option>
+
+        @for (project of projects(); track project.id) {
+          <option [value]="project.id">
+            {{ project.name }}
+          </option>
+        }
+      </select>
+    </label>
+
+    <button
+      type="button"
+      (click)="move()"
+      [disabled]="busy() || loading() || !!loadError() || !destination()"
+      class="rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+    >
+      Mover para projeto
+    </button>
+
+    <button
+      type="button"
+      (click)="unassign()"
+      [disabled]="busy()"
+      class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
+    >
+      Tirar do projeto
+    </button>
+  </div>
+
+  @if (busy()) {
+    <p role="status" class="text-sm text-neutral-600">
+      Aplicando alterações...
+    </p>
+  }
+
+  @if (error(); as message) {
+    <p role="alert" class="text-sm text-red-700">
+      {{ message }}
+    </p>
+  }
+</section>

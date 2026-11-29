@@ -424,4 +424,76 @@ describe('GalleryComponent', () => {
 
     expect(service.getAllImages).toHaveBeenCalledTimes(2);
   }));
+
+  it('seleciona e desmarca uma imagem', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+
+    tick(0);
+
+    const image = component.images()[0];
+
+    component.toggleImageSelection(image);
+
+    expect(component.isImageSelected(image.id)).toBeTrue();
+    expect(component.selectedImages().length).toBe(1);
+
+    component.toggleImageSelection(image);
+
+    expect(component.selectedImages()).toEqual([]);
+
+    fixture.destroy();
+  }));
+
+  it('limpa a seleção ao trocar o projeto', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+
+    tick(0);
+
+    component.toggleImageSelection(component.images()[0]);
+    component.setProject('none');
+
+    tick(0);
+
+    expect(component.selectedImages()).toEqual([]);
+
+    fixture.destroy();
+  }));
+
+  it('mantém selecionadas as imagens com operações não confirmadas', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+
+    tick(0);
+
+    const first = component.images()[0];
+    const second = { ...first, id: 'second-image' };
+
+    component.selectedImages.set([first, second]);
+
+    component.onProjectImagesChanged({
+      imageIds: [first.id],
+      message: 'Uma remoção confirmada.',
+    });
+
+    expect(component.selectedImages()).toEqual([second]);
+    expect(component.organizationMessage()).toBe(
+      'Uma remoção confirmada.',
+    );
+
+    fixture.destroy();
+  }));
 });
