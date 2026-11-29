@@ -126,6 +126,13 @@
               ? 'space-y-2.5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900'
               : 'space-y-2 rounded-xl border border-red-200 bg-red-50 p-4 text-xs text-red-700'">
         <p class="font-medium">{{ errMsg }}</p>
+        @if (blockedFilenames().length > 0) {
+          <ul data-testid="blocked-images" class="list-disc space-y-0.5 pl-4">
+            @for (name of blockedFilenames(); track $index) {
+              <li>{{ name }}</li>
+            }
+          </ul>
+        }
         @if (isNotReadyConflict()) {
         <button type="button" data-testid="retry-409-btn" (click)="submit()" [disabled]="submitting()"
           class="inline-flex items-center gap-1.5 rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50">
