@@ -21,11 +21,15 @@ import { Project } from '../../models/project.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ProjectService } from '../../services/project/project.service';
 import { ProjectFormComponent } from '../project-form/project-form.component';
+import { ProjectDeleteDialogComponent } from '../project-delete-dialog/project-delete-dialog.component';
 
 @Component({
   selector: 'app-project-sidebar',
   standalone: true,
-  imports: [ProjectFormComponent],
+  imports: [
+    ProjectFormComponent,
+    ProjectDeleteDialogComponent,
+  ],
   templateUrl: './project-sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -37,6 +41,7 @@ export class ProjectSidebarComponent {
 
   readonly selectedProjectId = input<string | undefined>();
   readonly projectSelected = output<string | undefined>();
+  readonly projectDeleted = output<string>();
 
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(false);
@@ -45,14 +50,15 @@ export class ProjectSidebarComponent {
 
   readonly editorOpen = signal(false);
   readonly editingProject = signal<Project | null>(null);
+  readonly deleteTarget = signal<Project | null>(null);
   readonly notice = signal<string | null>(null);
 
   constructor() {
     this.auth.currentUser$
       .pipe(
         switchMap((user) => {
-          // Limpa os dados e o formulário quando a sessão muda.
           this.closeEditor();
+          this.closeDelete();
           this.notice.set(null);
           this.projects.set([]);
           this.error.set(null);
@@ -67,8 +73,6 @@ export class ProjectSidebarComponent {
               this.loading.set(true);
               this.error.set(null);
 
-              // Atualizar a lista preserva a mensagem de sucesso
-              // e não fecha um formulário que esteja aberto.
               return this.projectService.list().pipe(
                 timeout({ first: 8000 }),
                 catchError(() => {
@@ -102,7 +106,7 @@ export class ProjectSidebarComponent {
   }
 
   openCreate(): void {
-    if (this.editorOpen()) return;
+    if (this.editorOpen() || this.deleteTarget()) return;
 
     this.editingProject.set(null);
     this.notice.set(null);
@@ -110,7 +114,7 @@ export class ProjectSidebarComponent {
   }
 
   openEdit(project: Project): void {
-    if (this.editorOpen()) return;
+    if (this.editorOpen() || this.deleteTarget()) return;
 
     this.editingProject.set(project);
     this.notice.set(null);
@@ -125,7 +129,6 @@ export class ProjectSidebarComponent {
   onProjectSaved(project: Project): void {
     const editing = this.editingProject() !== null;
 
-    // Mostra imediatamente a resposta confirmada pela API.
     this.projects.update((projects) => {
       const exists = projects.some(
         (item) => item.id === project.id,
@@ -141,12 +144,35 @@ export class ProjectSidebarComponent {
     this.closeEditor();
 
     this.notice.set(
-      editing
-        ? 'Projeto atualizado.'
-        : 'Projeto criado.',
+      editing ? 'Projeto atualizado.' : 'Projeto criado.',
     );
 
-    // Cancela a listagem anterior e busca o estado atual.
+    this.reload();
+  }
+
+  openDelete(project: Project): void {
+    if (this.editorOpen() || this.deleteTarget()) return;
+
+    this.notice.set(null);
+    this.deleteTarget.set(project);
+  }
+
+  closeDelete(): void {
+    this.deleteTarget.set(null);
+  }
+
+  onProjectDeleted(projectId: string): void {
+    this.projects.update((projects) =>
+      projects.filter((project) => project.id !== projectId),
+    );
+
+    this.closeDelete();
+
+    this.notice.set(
+      'Projeto excluído. As imagens foram preservadas; a galeria será sincronizada.',
+    );
+
+    this.projectDeleted.emit(projectId);
     this.reload();
   }
 }

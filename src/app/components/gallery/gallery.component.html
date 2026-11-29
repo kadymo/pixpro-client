@@ -2,6 +2,7 @@
   <app-project-sidebar
     [selectedProjectId]="projectId()"
     (projectSelected)="setProject($event)"
+    (projectDeleted)="onProjectDeleted($event)"
   />
   <section class="mx-auto max-w-6xl space-y-6">
     <h1 class="text-xl font-semibold tracking-tight text-neutral-900">

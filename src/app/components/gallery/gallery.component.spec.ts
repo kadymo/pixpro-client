@@ -347,4 +347,81 @@ describe('GalleryComponent', () => {
 
     fixture.destroy();
   }));
+
+  it('volta para todas as imagens quando o projeto selecionado é excluído', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+    const projectId = '976f3e0e-1d9e-40c0-8eb8-04e263224ac5';
+
+    tick(0);
+
+    component.setProject(projectId);
+    tick(0);
+
+    component.onProjectDeleted(projectId);
+    tick(0);
+
+    expect(component.projectId()).toBeUndefined();
+
+    expect(service.getAllImages.calls.mostRecent().args).toEqual([
+      1,
+      20,
+      undefined,
+      undefined,
+    ]);
+
+    fixture.destroy();
+  }));
+
+  it('mantém outro projeto selecionado após uma exclusão', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+    const selectedId = '976f3e0e-1d9e-40c0-8eb8-04e263224ac5';
+
+    tick(0);
+
+    component.setProject(selectedId);
+    tick(0);
+
+    component.onProjectDeleted(
+      '58472e33-1a15-45e9-afb2-8c92f38e3381',
+    );
+    tick(0);
+
+    expect(component.projectId()).toBe(selectedId);
+    expect(service.getAllImages.calls.mostRecent().args).toEqual([
+      1,
+      20,
+      undefined,
+      selectedId,
+    ]);
+
+    fixture.destroy();
+  }));
+
+  it('continua sincronizando imagens concluídas e para ao destruir a galeria', fakeAsync(() => {
+    service.getAllImages.and.returnValue(
+      of(pageWith('COMPLETED')),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+
+    tick(0);
+    tick(2000);
+
+    expect(service.getAllImages).toHaveBeenCalledTimes(2);
+
+    fixture.destroy();
+    tick(4000);
+
+    expect(service.getAllImages).toHaveBeenCalledTimes(2);
+  }));
 });

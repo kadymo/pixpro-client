@@ -189,4 +189,33 @@ describe('ProjectSidebarComponent', () => {
     expect(selected).not.toHaveBeenCalled();
     expect(service.list).toHaveBeenCalledTimes(2);
   });
+
+  it('remove o projeto excluído e notifica a galeria', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    const component = fixture.componentInstance;
+    const deleted = jasmine.createSpy('deleted');
+
+    component.projectDeleted.subscribe(deleted);
+    component.openDelete(project);
+
+    service.list.and.returnValue(of([]));
+
+    component.onProjectDeleted(project.id);
+
+    expect(component.projects()).toEqual([]);
+    expect(component.deleteTarget()).toBeNull();
+    expect(deleted).toHaveBeenCalledWith(project.id);
+    expect(component.notice()).toContain('Projeto excluído');
+  });
+
+  it('cancelar a exclusão mantém o projeto na lista', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    const component = fixture.componentInstance;
+
+    component.openDelete(project);
+    component.closeDelete();
+
+    expect(component.deleteTarget()).toBeNull();
+    expect(component.projects()).toEqual([project]);
+  });
 });

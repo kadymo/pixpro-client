@@ -101,25 +101,26 @@
         }
 
         @for (project of projects(); track project.id) {
-          <div class="flex items-center gap-1">
+          <div class="flex flex-wrap items-center gap-1">
             <button
               type="button"
               (click)="select(project.id)"
               [attr.aria-pressed]="selectedProjectId() === project.id"
               [class.bg-neutral-100]="selectedProjectId() === project.id"
               [attr.aria-label]="project.name + ', ' + project.imageCount + ' imagens'"
-              class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100"
+              class="flex min-w-0 basis-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-neutral-100"
             >
-      <span class="min-w-0 truncate" [title]="project.name">
-        {{ project.name }}
-      </span>
 
-              <span
-                aria-hidden="true"
-                class="shrink-0 rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
-              >
-        {{ project.imageCount }}
-      </span>
+              <span class="min-w-0 truncate" [title]="project.name">
+                {{ project.name }}
+              </span>
+
+                      <span
+                        aria-hidden="true"
+                        class="shrink-0 rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-600"
+                      >
+                {{ project.imageCount }}
+              </span>
             </button>
 
             <button
@@ -131,9 +132,26 @@
             >
               Editar
             </button>
+            <button
+              type="button"
+              (click)="openDelete(project)"
+              [disabled]="editorOpen() || !!deleteTarget()"
+              [attr.aria-label]="'Excluir projeto ' + project.name"
+              class="shrink-0 rounded-lg px-2 py-2 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
+            >
+              Excluir
+            </button>
           </div>
         }
       </div>
     </nav>
   }
 </aside>
+
+@if (deleteTarget(); as project) {
+  <app-project-delete-dialog
+    [project]="project"
+    (deleted)="onProjectDeleted($event)"
+    (cancelled)="closeDelete()"
+  />
+}

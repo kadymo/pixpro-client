@@ -30,8 +30,7 @@ import {
   IMAGE_STATUS_LABELS,
   ImageResponse,
   ImageStatus,
-  ImageSummary,
-  TERMINAL_IMAGE_STATUSES,
+  ImageSummary
 } from '../../models/image.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageSourcePipe } from '../../services/image/image-source.pipe';
@@ -234,15 +233,7 @@ export class GalleryComponent {
         ),
       ),
       takeWhile(
-        (result) =>
-          result.kind !== 'expired' &&
-          !(
-            result.kind === 'loaded' &&
-            result.response.items.length > 0 &&
-            result.response.items.every((item) =>
-              TERMINAL_IMAGE_STATUSES.includes(item.status),
-            )
-          ),
+        (result) => result.kind !== 'expired',
         true,
       ),
     );
@@ -340,5 +331,15 @@ export class GalleryComponent {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  }
+
+  onProjectDeleted(deletedProjectId: string): void {
+    if (this.projectId() === deletedProjectId) {
+      this.projectId.set(undefined);
+      this.search.set('');
+    }
+
+    this.processTargetImages.set(null);
+    this.loadImages(1);
   }
 }
