@@ -2,7 +2,6 @@
   <app-project-sidebar
     [selectedProjectId]="projectId()"
     (projectSelected)="setProject($event)"
-    (projectDeleted)="onProjectDeleted($event)"
   />
 
   <section class="min-w-0 w-full space-y-6">
@@ -114,64 +113,6 @@
         <p role="status" class="text-sm text-neutral-700">{{ message }}</p>
       }
 
-      <!-- Seleção para projetos -->
-      <section
-        aria-label="Seleção para projetos"
-        class="space-y-3 rounded-xl border border-neutral-200 bg-white p-4"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-semibold text-neutral-900">
-              Organizar em projetos
-            </h2>
-
-            <p class="mt-1 text-xs text-neutral-500">
-              {{ selectedProjectImages().length }} selecionada(s) para projetos.
-            </p>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              (click)="selectVisibleImagesForProject()"
-              [disabled]="loading() || filteredImages().length === 0"
-              class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
-            >
-              Selecionar imagens visíveis
-            </button>
-
-            @if (selectedProjectImages().length > 0) {
-              <button
-                type="button"
-                (click)="clearProjectSelection()"
-                class="text-sm font-medium text-neutral-600 underline"
-              >
-                Limpar seleção de projetos
-              </button>
-            }
-          </div>
-        </div>
-
-        @if (projectSelectionError(); as message) {
-          <p role="alert" class="text-sm text-red-700">
-            {{ message }}
-          </p>
-        }
-
-        @if (organizationMessage(); as message) {
-          <p role="status" class="text-sm text-emerald-700">
-            {{ message }}
-          </p>
-        }
-
-        @if (selectedProjectImages().length > 0) {
-          <app-project-image-actions
-            [images]="selectedProjectImages()"
-            (changed)="onProjectImagesChanged($event)"
-          />
-        }
-      </section>
-
       <!-- Seleção para processamento por IA -->
       <section
         aria-label="Seleção para processamento por IA"
@@ -282,17 +223,7 @@
             @for (image of filteredImages(); track image.id) {
               <li class="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <!-- Seleções independentes -->
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-neutral-100 px-3 py-2">
-                  <label class="flex items-center gap-2 text-xs font-medium text-neutral-600">
-                    <input
-                      type="checkbox"
-                      [checked]="isSelectedForProject(image.id)"
-                      (change)="toggleProjectSelection(image)"
-                      [attr.aria-label]="'Selecionar para projeto: ' + image.originalFilename"
-                    />
-                    Projeto
-                  </label>
-
+                <div class="border-b border-neutral-100 px-3 py-2">
                   <label class="flex items-center gap-2 text-xs font-medium text-neutral-600">
                     <input
                       type="checkbox"
@@ -304,7 +235,7 @@
                       (change)="toggleProcessingSelection(image, $event)"
                       [attr.aria-label]="'Selecionar para IA: ' + image.originalFilename"
                     />
-                    IA
+                    Selecionar para IA
                   </label>
                 </div>
 

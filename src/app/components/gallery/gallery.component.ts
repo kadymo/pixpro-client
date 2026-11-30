@@ -62,16 +62,12 @@ import {
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
-import {
-  ProjectImageActionsComponent,
-  type ProjectImagesChanged,
-} from '../project-image-actions/project-image-actions.component';
+
 
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
 
 const MAX_PROCESSING_SELECTION = 10;
-const MAX_PROJECT_SELECTION = 100;
 
 @Component({
   selector: 'app-gallery',
@@ -87,7 +83,6 @@ const MAX_PROJECT_SELECTION = 100;
     StatusBadgeComponent,
     ProcessPanelComponent,
     ProjectSidebarComponent,
-    ProjectImageActionsComponent,
   ],
   viewProviders: [
     provideIcons({
@@ -115,9 +110,6 @@ export class GalleryComponent {
 
   private readonly previewDialog =
     viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
-
-  private readonly projectSidebar =
-    viewChild(ProjectSidebarComponent);
 
   private readonly pageSize = 20;
 
@@ -177,11 +169,6 @@ export class GalleryComponent {
   readonly processTargetImages = signal<ImageSummary[] | null>(null);
 
   readonly brokenThumbnails = signal(new Map<string, string>());
-
-  // Seleção para mover ou retirar imagens de projetos.
-  readonly selectedProjectImages = signal<ImageSummary[]>([]);
-  readonly organizationMessage = signal<string | null>(null);
-  readonly projectSelectionError = signal<string | null>(null);
 
   // Seleção para processamento por IA.
   readonly maxProcessingSelection = MAX_PROCESSING_SELECTION;
@@ -275,16 +262,6 @@ export class GalleryComponent {
         this.images.set(items);
         this.meta.set(meta);
 
-        // Mantém atualizada a seleção usada pelas ações de projetos.
-        this.selectedProjectImages.update((selected) => {
-          const selectedProjectIds = new Set(
-            selected.map((image) => image.id),
-          );
-
-          return items.filter((image) =>
-            selectedProjectIds.has(image.id),
-          );
-        });
 
         // Mantém atualizada a imagem aberta na prévia.
         this.selectedImage.update((selected) => {
@@ -368,10 +345,8 @@ export class GalleryComponent {
   }
 
   private clearPage(): void {
-    this.clearProjectSelection();
     this.clearProcessingSelection();
     this.batchSummary.set(null);
-    this.organizationMessage.set(null);
     this.processTargetImages.set(null);
     this.loading.set(false);
     this.error.set(null);
@@ -618,82 +593,6 @@ export class GalleryComponent {
     });
   }
 
-  isSelectedForProject(imageId: string): boolean {
-    return this.selectedProjectImages().some(
-      (image) => image.id === imageId,
-    );
-  }
-
-  toggleProjectSelection(image: ImageSummary): void {
-    this.projectSelectionError.set(null);
-
-    if (this.isSelectedForProject(image.id)) {
-      this.selectedProjectImages.update((images) =>
-        images.filter((item) => item.id !== image.id),
-      );
-      return;
-    }
-
-    if (
-      this.selectedProjectImages().length >=
-      MAX_PROJECT_SELECTION
-    ) {
-      this.projectSelectionError.set(
-        'Selecione no máximo 100 imagens por operação.',
-      );
-      return;
-    }
-
-    this.selectedProjectImages.update((images) => [
-      ...images,
-      image,
-    ]);
-  }
-
-  selectVisibleImagesForProject(): void {
-    const images = this.filteredImages();
-
-    if (images.length > MAX_PROJECT_SELECTION) {
-      this.projectSelectionError.set(
-        'Selecione no máximo 100 imagens por operação.',
-      );
-      return;
-    }
-
-    this.projectSelectionError.set(null);
-    this.selectedProjectImages.set([...images]);
-  }
-
-  clearProjectSelection(): void {
-    this.selectedProjectImages.set([]);
-    this.projectSelectionError.set(null);
-  }
-
-  onProjectImagesChanged(change: ProjectImagesChanged): void {
-    const successful = new Set(change.imageIds);
-
-    this.selectedProjectImages.update((images) =>
-      images.filter((image) => !successful.has(image.id)),
-    );
-
-    this.organizationMessage.set(change.message);
-    this.projectSidebar()?.reload();
-
-    this.pageRequests.next({
-      page: this.requestedPage,
-      preserveExisting: true,
-    });
-  }
-
-  onProjectDeleted(deletedProjectId: string): void {
-    if (this.projectId() === deletedProjectId) {
-      this.projectId.set(undefined);
-      this.search.set('');
-    }
-
-    this.processTargetImages.set(null);
-    this.loadImages(1);
-  }
 
   markThumbnailAsBroken(id: string, source: string): void {
     this.brokenThumbnails.update((sources) =>

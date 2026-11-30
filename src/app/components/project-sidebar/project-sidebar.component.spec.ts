@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { Project } from '../../models/project.model';
 import { AuthService } from '../../services/auth/auth.service';
@@ -33,6 +34,7 @@ describe('ProjectSidebarComponent', () => {
     TestBed.configureTestingModule({
       imports: [ProjectSidebarComponent],
       providers: [
+        provideRouter([]),
         {
           provide: AuthService,
           useValue: { currentUser$: session.asObservable() },
@@ -45,7 +47,7 @@ describe('ProjectSidebarComponent', () => {
     });
   });
 
-  it('mostra carregamento e depois exibe nome e contagem', () => {
+  it('mostra carregamento e depois nome e contagem', () => {
     const pending = new Subject<Project[]>();
     service.list.and.returnValue(pending);
 
@@ -60,10 +62,9 @@ describe('ProjectSidebarComponent', () => {
     pending.complete();
     fixture.detectChanges();
 
-    const button: HTMLButtonElement =
-      fixture.nativeElement.querySelector(
-        '[aria-label="Fotos da praia, 7 imagens"]',
-      );
+    const button = fixture.nativeElement.querySelector(
+      '[aria-label="Fotos da praia, 7 imagens"]',
+    ) as HTMLButtonElement;
 
     expect(button).not.toBeNull();
     expect(button.textContent).toContain('7');
@@ -80,7 +81,7 @@ describe('ProjectSidebarComponent', () => {
     );
   });
 
-  it('permite tentar novamente após uma falha', () => {
+  it('permite tentar novamente após falha', () => {
     service.list.and.returnValues(
       throwError(() => new Error('Unavailable')),
       of([project]),
@@ -89,26 +90,31 @@ describe('ProjectSidebarComponent', () => {
     const fixture = TestBed.createComponent(ProjectSidebarComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('[role="alert"]'))
-      .not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[role="alert"]'),
+    ).not.toBeNull();
 
     const buttons = Array.from(
       fixture.nativeElement.querySelectorAll('button'),
     ) as HTMLButtonElement[];
 
     buttons
-      .find((button) => button.textContent?.includes('Tentar novamente'))!
+      .find((button) =>
+        button.textContent?.includes('Tentar novamente'),
+      )!
       .click();
 
     fixture.detectChanges();
 
     expect(service.list).toHaveBeenCalledTimes(2);
-    expect(fixture.nativeElement.querySelector('[role="alert"]'))
-      .toBeNull();
     expect(fixture.componentInstance.projects()).toEqual([project]);
+
+    expect(
+      fixture.nativeElement.querySelector('[role="alert"]'),
+    ).toBeNull();
   });
 
-  it('emite o projeto selecionado e destaca o filtro ativo', () => {
+  it('seleciona um projeto e destaca o filtro ativo', () => {
     const fixture = TestBed.createComponent(ProjectSidebarComponent);
     const selected = jasmine.createSpy('selected');
 
@@ -116,10 +122,9 @@ describe('ProjectSidebarComponent', () => {
     fixture.componentRef.setInput('selectedProjectId', project.id);
     fixture.detectChanges();
 
-    const button: HTMLButtonElement =
-      fixture.nativeElement.querySelector(
-        '[aria-label="Fotos da praia, 7 imagens"]',
-      );
+    const button = fixture.nativeElement.querySelector(
+      '[aria-label="Fotos da praia, 7 imagens"]',
+    ) as HTMLButtonElement;
 
     expect(button.getAttribute('aria-pressed')).toBe('true');
 
@@ -128,7 +133,57 @@ describe('ProjectSidebarComponent', () => {
     expect(selected).toHaveBeenCalledWith(project.id);
   });
 
-  it('cancela a consulta e limpa os projetos ao sair', () => {
+  it('permite selecionar todas as imagens ou imagens sem projeto', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    const selected = jasmine.createSpy('selected');
+
+    fixture.componentInstance.projectSelected.subscribe(selected);
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+
+    buttons
+      .find((button) =>
+        button.textContent?.includes('Todas as imagens'),
+      )!
+      .click();
+
+    expect(selected).toHaveBeenCalledWith(undefined);
+
+    buttons
+      .find((button) =>
+        button.textContent?.includes('Sem projeto'),
+      )!
+      .click();
+
+    expect(selected).toHaveBeenCalledWith('none');
+  });
+
+  it('oferece navegação para gerenciamento sem controles de edição', () => {
+    const fixture = TestBed.createComponent(ProjectSidebarComponent);
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    const link = root.querySelector(
+      'a[href="/projects"]',
+    );
+
+    expect(link?.textContent).toContain('Gerenciar projetos');
+    expect(root.querySelector('app-project-form')).toBeNull();
+    expect(root.querySelector('app-project-delete-dialog')).toBeNull();
+
+    const buttonTexts = Array.from(
+      root.querySelectorAll('button'),
+    ).map((button) => button.textContent?.trim());
+
+    expect(buttonTexts).not.toContain('Novo projeto');
+    expect(buttonTexts).not.toContain('Editar');
+    expect(buttonTexts).not.toContain('Excluir');
+  });
+
+  it('cancela a consulta e limpa os projetos no logout', () => {
     const pending = new Subject<Project[]>();
     service.list.and.returnValue(pending);
 
@@ -142,80 +197,5 @@ describe('ProjectSidebarComponent', () => {
     expect(fixture.componentInstance.projects()).toEqual([]);
     expect(fixture.componentInstance.loading()).toBeFalse();
     expect(fixture.componentInstance.signedIn()).toBeFalse();
-  });
-
-  it('abre a criação e permite fechar o formulário', () => {
-    const fixture = TestBed.createComponent(ProjectSidebarComponent);
-    const component = fixture.componentInstance;
-
-    component.openCreate();
-    fixture.detectChanges();
-
-    expect(component.editorOpen()).toBeTrue();
-    expect(component.editingProject()).toBeNull();
-
-    expect(
-      fixture.nativeElement.querySelector('app-project-form'),
-    ).not.toBeNull();
-
-    component.closeEditor();
-    fixture.detectChanges();
-
-    expect(
-      fixture.nativeElement.querySelector('app-project-form'),
-    ).toBeNull();
-  });
-
-  it('atualiza o projeto salvo sem alterar o filtro selecionado', () => {
-    const fixture = TestBed.createComponent(ProjectSidebarComponent);
-    const component = fixture.componentInstance;
-    const selected = jasmine.createSpy('selected');
-
-    component.projectSelected.subscribe(selected);
-    component.openEdit(project);
-
-    const updated = {
-      ...project,
-      name: 'Fotos selecionadas',
-    };
-
-    service.list.and.returnValue(of([updated]));
-
-    component.onProjectSaved(updated);
-
-    expect(component.projects()).toEqual([updated]);
-    expect(component.editorOpen()).toBeFalse();
-    expect(component.notice()).toBe('Projeto atualizado.');
-    expect(selected).not.toHaveBeenCalled();
-    expect(service.list).toHaveBeenCalledTimes(2);
-  });
-
-  it('remove o projeto excluído e notifica a galeria', () => {
-    const fixture = TestBed.createComponent(ProjectSidebarComponent);
-    const component = fixture.componentInstance;
-    const deleted = jasmine.createSpy('deleted');
-
-    component.projectDeleted.subscribe(deleted);
-    component.openDelete(project);
-
-    service.list.and.returnValue(of([]));
-
-    component.onProjectDeleted(project.id);
-
-    expect(component.projects()).toEqual([]);
-    expect(component.deleteTarget()).toBeNull();
-    expect(deleted).toHaveBeenCalledWith(project.id);
-    expect(component.notice()).toContain('Projeto excluído');
-  });
-
-  it('cancelar a exclusão mantém o projeto na lista', () => {
-    const fixture = TestBed.createComponent(ProjectSidebarComponent);
-    const component = fixture.componentInstance;
-
-    component.openDelete(project);
-    component.closeDelete();
-
-    expect(component.deleteTarget()).toBeNull();
-    expect(component.projects()).toEqual([project]);
   });
 });
