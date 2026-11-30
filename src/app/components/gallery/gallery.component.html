@@ -1,12 +1,16 @@
-<div class="grid items-start gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
+<div class="grid items-start gap-4 sm:gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
   <app-project-sidebar
     [selectedProjectId]="projectId()"
     (projectSelected)="setProject($event)"
     (projectDeleted)="onProjectDeleted($event)"
   />
 
-  <section class="min-w-0 w-full space-y-6">
-    <h1 class="text-xl font-semibold tracking-tight text-neutral-900">
+  <section class="min-w-0 w-full space-y-5 sm:space-y-6">
+    <h1
+      [tAnimateOnChange]="projectId() ?? 'all'"
+      tAnimateClass="t-text-swap"
+      class="text-lg sm:text-xl font-semibold tracking-tight text-neutral-900"
+    >
       @if (projectId() === 'none') {
         Imagens sem projeto
       } @else if (projectId()) {
@@ -17,7 +21,7 @@
     </h1>
 
     @if (loginMessage(); as message) {
-      <div class="rounded-xl border border-neutral-200 bg-white p-5 text-sm text-neutral-700">
+      <div class="t-panel-reveal rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 text-sm text-neutral-700">
         <p role="status">{{ message }}</p>
 
         <a
@@ -28,9 +32,9 @@
         </a>
       </div>
     } @else {
-      <!-- Busca e filtros -->
-      <div class="flex flex-wrap items-end gap-4">
-        <label class="flex min-w-0 flex-1 basis-56 flex-col gap-1.5">
+      <!-- Busca e filtros responsivos -->
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-wrap lg:items-end lg:gap-4">
+        <label class="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:flex-1 lg:basis-56">
           <span class="text-sm font-medium text-neutral-700">
             Nome do arquivo
           </span>
@@ -48,12 +52,12 @@
               placeholder="Buscar nesta página"
               [value]="search()"
               (input)="setSearch($event)"
-              class="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+              class="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
             />
           </div>
         </label>
 
-        <div class="flex min-w-[215px] flex-col gap-1.5">
+        <div class="flex min-w-0 w-full lg:w-auto lg:min-w-[205px] flex-col gap-1.5">
           <span class="text-sm font-medium text-neutral-700">
             Status
           </span>
@@ -67,7 +71,7 @@
           />
         </div>
 
-        <div class="flex min-w-[215px] flex-col gap-1.5">
+        <div class="flex min-w-0 w-full lg:w-auto lg:min-w-[205px] flex-col gap-1.5">
           <label for="gallery-tag-filter" class="text-sm font-medium text-neutral-700">
             Etiqueta
           </label>
@@ -84,14 +88,14 @@
         <div
           role="group"
           aria-label="Modo de visualização"
-          class="inline-flex rounded-lg border border-neutral-200 bg-white p-1"
+          class="flex sm:inline-flex w-full sm:w-auto sm:col-span-2 lg:col-span-1 rounded-lg border border-neutral-200 bg-white p-1"
         >
           <button
             type="button"
             [attr.aria-pressed]="viewMode() === 'grid'"
             [class.bg-neutral-100]="viewMode() === 'grid'"
             (click)="viewMode.set('grid')"
-            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
           >
             <ng-icon name="lucideLayoutGrid" size="15" aria-hidden="true" />
             <span>Grade</span>
@@ -102,7 +106,7 @@
             [attr.aria-pressed]="viewMode() === 'list'"
             [class.bg-neutral-100]="viewMode() === 'list'"
             (click)="viewMode.set('list')"
-            class="inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
           >
             <ng-icon name="lucideList" size="15" aria-hidden="true" />
             <span>Lista</span>
@@ -111,31 +115,37 @@
       </div>
 
       @if (!selectedImage() && tagMessage(); as message) {
-        <p role="status" class="text-sm text-neutral-700">{{ message }}</p>
+        <div role="status" class="t-panel-reveal flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-sm text-emerald-800">
+          <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
+          <span>{{ message }}</span>
+        </div>
       }
 
       <!-- Seleção para projetos -->
       <section
         aria-label="Seleção para projetos"
-        class="space-y-3 rounded-xl border border-neutral-200 bg-white p-4"
+        class="t-card-resize space-y-3 rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-sm font-semibold text-neutral-900">
               Organizar em projetos
             </h2>
 
             <p class="mt-1 text-xs text-neutral-500">
-              {{ selectedProjectImages().length }} selecionada(s) para projetos.
+              <span [tAnimateOnChange]="selectedProjectImages().length" tAnimateClass="t-number-pop">
+                {{ selectedProjectImages().length }}
+              </span>
+              selecionada(s) para projetos.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
             <button
               type="button"
               (click)="selectVisibleImagesForProject()"
               [disabled]="loading() || filteredImages().length === 0"
-              class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
+              class="w-full sm:w-auto rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 t-press"
             >
               Selecionar imagens visíveis
             </button>
@@ -144,7 +154,7 @@
               <button
                 type="button"
                 (click)="clearProjectSelection()"
-                class="text-sm font-medium text-neutral-600 underline"
+                class="t-panel-reveal text-center sm:text-left text-sm font-medium text-neutral-600 underline hover:text-neutral-900"
               >
                 Limpar seleção de projetos
               </button>
@@ -153,15 +163,16 @@
         </div>
 
         @if (projectSelectionError(); as message) {
-          <p role="alert" class="text-sm text-red-700">
+          <p role="alert" class="t-panel-reveal t-error-shake text-sm text-red-700">
             {{ message }}
           </p>
         }
 
         @if (organizationMessage(); as message) {
-          <p role="status" class="text-sm text-emerald-700">
-            {{ message }}
-          </p>
+          <div role="status" class="t-panel-reveal flex items-center gap-2 text-sm text-emerald-700">
+            <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
+            <span>{{ message }}</span>
+          </div>
         }
 
         @if (selectedProjectImages().length > 0) {
@@ -175,26 +186,28 @@
       <!-- Seleção para processamento por IA -->
       <section
         aria-label="Seleção para processamento por IA"
-        class="space-y-3 rounded-xl border border-neutral-200 bg-white p-4"
+        class="t-card-resize space-y-3 rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4"
       >
-        <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
           <div>
             <h2 class="text-sm font-semibold text-neutral-900">
               Processar com IA
             </h2>
 
             <p class="mt-1 text-xs text-neutral-500">
-              {{ selectedProcessingImages().length }}/{{ maxProcessingSelection }}
+              <span [tAnimateOnChange]="selectedProcessingImages().length" tAnimateClass="t-number-pop">
+                {{ selectedProcessingImages().length }}
+              </span>/{{ maxProcessingSelection }}
               imagens selecionadas para IA.
             </p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex flex-col-reverse sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
             @if (selectedProcessingImages().length > 0) {
               <button
                 type="button"
                 (click)="clearProcessingSelection()"
-                class="text-sm font-medium text-neutral-600 underline"
+                class="t-panel-reveal text-center sm:text-left text-sm font-medium text-neutral-600 underline hover:text-neutral-900"
               >
                 Limpar seleção de IA
               </button>
@@ -204,31 +217,30 @@
               type="button"
               (click)="openBatchProcessPanel()"
               [disabled]="loading() || selectedProcessingImages().length === 0"
-              class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+              class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
             >
               <ng-icon name="lucideSparkles" size="14" aria-hidden="true" />
-              <span>
-                Processar selecionadas ({{ selectedProcessingImages().length }})
-              </span>
+              <span>Processar selecionadas (<span [tAnimateOnChange]="selectedProcessingImages().length" tAnimateClass="t-number-pop">{{ selectedProcessingImages().length }}</span>)</span>
             </button>
           </div>
         </div>
 
         @if (processingSelectionLimitReached()) {
-          <p role="status" class="text-xs text-neutral-600">
+          <p role="status" class="t-panel-reveal text-xs text-neutral-600">
             Limite de {{ maxProcessingSelection }} imagens por processamento.
           </p>
         }
 
         @if (batchSummary(); as message) {
-          <p role="status" class="text-sm text-emerald-700">
-            {{ message }}
-          </p>
+          <div role="status" class="t-panel-reveal flex items-center gap-2 text-sm text-emerald-700">
+            <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
+            <span>{{ message }}</span>
+          </div>
         }
       </section>
 
       @if (error() && meta()) {
-        <p role="status" class="text-sm text-amber-800">
+        <p role="status" class="t-panel-reveal text-sm text-amber-800">
           {{ error() }}
         </p>
       }
@@ -238,12 +250,12 @@
         @if (loading()) {
           <p
             role="status"
-            class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600"
+            class="t-panel-reveal rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600"
           >
             Carregando imagens...
           </p>
         } @else if (error() && !meta()) {
-          <div class="space-y-3 rounded-xl border border-red-200 bg-red-50 p-6">
+          <div class="t-panel-reveal t-error-shake space-y-3 rounded-xl border border-red-200 bg-red-50 p-5 sm:p-6">
             <p role="alert" class="text-sm text-red-700">
               {{ error() }}
             </p>
@@ -251,14 +263,14 @@
             <button
               type="button"
               (click)="loadImages()"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 t-press"
             >
               <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
               <span>Tentar novamente</span>
             </button>
           </div>
         } @else if (images().length === 0) {
-          <p class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
+          <p class="t-panel-reveal rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
             @if (status() || tag()) {
               Nenhuma imagem corresponde aos filtros selecionados.
             } @else if (projectId() === 'none') {
@@ -270,20 +282,22 @@
             }
           </p>
         } @else if (filteredImages().length === 0) {
-          <p class="rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
+          <p class="t-panel-reveal rounded-xl border border-neutral-200 bg-neutral-50 p-6 text-sm text-neutral-600">
             Nenhum arquivo desta página corresponde à busca.
           </p>
         } @else {
           <ul
+            [tAnimateOnChange]="(meta()?.page ?? 1) + ':' + viewMode()"
+            [tAnimateClass]="pageTransitionClass()"
             [class]="viewMode() === 'grid'
-              ? 'grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'
-              : 'space-y-3'"
+              ? 't-panel-reveal grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3'
+              : 't-panel-reveal space-y-3'"
           >
             @for (image of filteredImages(); track image.id) {
-              <li class="flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-neutral-200 bg-white">
+              <li class="t-card-hover flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <!-- Seleções independentes -->
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-neutral-100 px-3 py-2">
-                  <label class="flex items-center gap-2 text-xs font-medium text-neutral-600">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-neutral-100 px-3 py-2">
+                  <label class="flex cursor-pointer items-center gap-2 py-0.5 text-xs font-medium text-neutral-600">
                     <input
                       type="checkbox"
                       [checked]="isSelectedForProject(image.id)"
@@ -293,7 +307,7 @@
                     Projeto
                   </label>
 
-                  <label class="flex items-center gap-2 text-xs font-medium text-neutral-600">
+                  <label class="flex cursor-pointer items-center gap-2 py-0.5 text-xs font-medium text-neutral-600">
                     <input
                       type="checkbox"
                       [checked]="isSelectedForProcessing(image)"
@@ -311,9 +325,9 @@
                 <button
                   type="button"
                   (click)="openImage(image)"
-                  class="group w-full text-left hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900"
+                  class="group w-full text-left transition-colors hover:bg-neutral-50 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-900"
                   [class]="viewMode() === 'list'
-                    ? 'flex items-center gap-4 p-3'
+                    ? 'flex items-center gap-3 sm:gap-4 p-3'
                     : 'block'"
                 >
                   <div
@@ -331,7 +345,7 @@
                         alt=""
                         loading="lazy"
                         (error)="markThumbnailAsBroken(image.id, source)"
-                        class="h-full w-full object-cover"
+                        class="h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                       />
                     } @else {
                       <span class="flex h-full items-center justify-center px-2 text-center text-xs text-neutral-500">
@@ -340,15 +354,16 @@
                     }
 
                     @if (image.resultUrl) {
-                      <span class="absolute right-2 top-2 rounded-md bg-neutral-900/80 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      <span class="t-badge-pop absolute right-2 top-2 rounded-md bg-neutral-900/80 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur-xs">
                         Resultado IA
                       </span>
                     }
                   </div>
 
                   <div
-                    class="min-w-0 flex-1 space-y-2"
-                    [class.p-4]="viewMode() === 'grid'"
+                    class="min-w-0 flex-1 space-y-1.5 sm:space-y-2"
+                    [class.p-3.5]="viewMode() === 'grid'"
+                    [class.sm:p-4]="viewMode() === 'grid'"
                   >
                     <p
                       class="truncate text-sm font-semibold text-neutral-900"
@@ -371,7 +386,7 @@
                   </div>
                 </button>
 
-                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 bg-neutral-50/50 px-4 py-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 bg-neutral-50/50 px-3.5 sm:px-4 py-2.5">
                   @if (image.resultUrl) {
                     <button
                       type="button"
@@ -395,7 +410,7 @@
                     type="button"
                     data-testid="open-process-panel-btn"
                     (click)="openProcessPanel(image, $event)"
-                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800"
+                    class="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800 t-press"
                   >
                     <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
                     <span>Processar</span>
@@ -412,27 +427,29 @@
         @if (pagination.totalPages > 0) {
           <nav
             aria-label="Paginação da galeria"
-            class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 pt-4"
+            class="flex items-center justify-between gap-2 sm:gap-3 border-t border-neutral-200 pt-4"
           >
             <button
               type="button"
               [disabled]="!pagination.hasPrev"
               (click)="loadImages(pagination.page - 1)"
-              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 disabled:opacity-50"
+              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
             >
               <ng-icon name="lucideChevronLeft" size="15" aria-hidden="true" />
               <span>Anterior</span>
             </button>
 
-            <span class="text-sm text-neutral-600">
-              Página {{ pagination.page }} de {{ pagination.totalPages }}
+            <span class="text-xs sm:text-sm text-neutral-600 text-center">
+              Página
+              <span [tAnimateOnChange]="pagination.page" tAnimateClass="t-number-pop">{{ pagination.page }}</span>
+              de {{ pagination.totalPages }}
             </span>
 
             <button
               type="button"
               [disabled]="!pagination.hasNext"
               (click)="loadImages(pagination.page + 1)"
-              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium text-neutral-700 disabled:opacity-50"
+              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
             >
               <span>Próxima</span>
               <ng-icon name="lucideChevronRight" size="15" aria-hidden="true" />
@@ -446,10 +463,10 @@
         #previewDialog
         aria-labelledby="gallery-preview-title"
         (close)="closeImage()"
-        class="m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/60"
+        class="t-modal m-auto max-h-[92dvh] w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-4xl overflow-auto rounded-2xl bg-white p-0 shadow-xl backdrop:bg-black/60"
       >
-        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 p-4">
-          <div class="flex min-w-0 items-center gap-3">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 sm:gap-4 border-b border-neutral-200 p-3.5 sm:p-4">
+          <div class="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <h2
               id="gallery-preview-title"
               class="min-w-0 truncate text-sm font-semibold text-neutral-900"
@@ -462,12 +479,12 @@
             }
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 w-full sm:w-auto">
             @if (selectedImage(); as selected) {
               <button
                 type="button"
                 (click)="openProcessPanel(selected)"
-                class="inline-flex items-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
+                class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 t-press"
               >
                 <ng-icon name="lucideSparkles" size="14" aria-hidden="true" />
                 <span>Processar com IA</span>
@@ -478,7 +495,7 @@
               type="button"
               autofocus
               (click)="previewDialog.close()"
-              class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-2 text-sm font-medium text-neutral-700"
+              class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
             >
               <ng-icon name="lucideX" size="15" aria-hidden="true" />
               <span>Fechar</span>
@@ -491,19 +508,19 @@
           @let processed = (image.resultUrl || '') | imageSource | async;
 
           @if (image.resultUrl) {
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-neutral-50 px-4 py-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-neutral-200 bg-neutral-50 px-3.5 sm:px-4 py-2.5">
               <div
                 role="group"
                 aria-label="Imagem exibida"
-                class="inline-flex rounded-lg border border-neutral-200 bg-white p-1"
+                class="flex sm:inline-flex w-full sm:w-auto rounded-lg border border-neutral-200 bg-white p-1"
               >
                 <button
                   type="button"
                   [attr.aria-pressed]="previewTab() === 'result'"
                   (click)="previewTab.set('result')"
                   [class]="previewTab() === 'result'
-                    ? 'inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
-                    : 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'"
+                    ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1.5 sm:py-1 text-xs font-semibold text-white transition-colors'
+                    : 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 sm:py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition-colors'"
                 >
                   <ng-icon name="lucideSparkles" size="13" aria-hidden="true" />
                   <span>Resultado processado</span>
@@ -514,8 +531,8 @@
                   [attr.aria-pressed]="previewTab() === 'original'"
                   (click)="previewTab.set('original')"
                   [class]="previewTab() === 'original'
-                    ? 'inline-flex items-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1 text-xs font-semibold text-white'
-                    : 'inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100'"
+                    ? 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md bg-neutral-900 px-3 py-1.5 sm:py-1 text-xs font-semibold text-white transition-colors'
+                    : 'flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 sm:py-1 text-xs font-medium text-neutral-600 hover:bg-neutral-100 transition-colors'"
                 >
                   <ng-icon name="lucideImage" size="13" aria-hidden="true" />
                   <span>Original</span>
@@ -542,19 +559,19 @@
 
           <form
             (submit)="$event.preventDefault(); saveTags()"
-            class="space-y-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3"
+            class="space-y-3 border-b border-neutral-200 bg-neutral-50 px-3.5 sm:px-4 py-3"
             aria-label="Etiquetas da imagem"
           >
             <ul class="flex flex-wrap items-center gap-1.5" aria-label="Etiquetas selecionadas">
               @for (tag of draftTags(); track tag) {
-                <li class="inline-flex max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 text-xs font-medium text-neutral-800">
+                <li class="t-badge-pop inline-flex max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs font-medium text-neutral-800">
                   <span class="break-all">{{ tag }}</span>
                   <button
                     type="button"
                     (click)="removeTag(tag)"
                     [disabled]="savingTags()"
                     [attr.aria-label]="'Remover etiqueta ' + tag"
-                    class="rounded-full p-1 hover:bg-neutral-100 disabled:opacity-50"
+                    class="rounded-full p-1 hover:bg-neutral-100 disabled:opacity-50 transition-colors"
                   >
                     <ng-icon name="lucideX" size="12" aria-hidden="true" />
                   </button>
@@ -563,10 +580,10 @@
             </ul>
 
             <label for="gallery-tag-input" class="block text-xs font-semibold text-neutral-800">
-              Etiquetas ({{ draftTags().length }}/20)
+              Etiquetas (<span [tAnimateOnChange]="draftTags().length" tAnimateClass="t-number-pop">{{ draftTags().length }}</span>/20)
             </label>
 
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
               <input
                 id="gallery-tag-input"
                 type="text"
@@ -576,7 +593,11 @@
                 [disabled]="savingTags()"
                 (input)="tagInput.set($any($event.target).value); tagError.set(null)"
                 (keydown.enter)="$event.preventDefault(); addTag()"
-                class="min-w-52 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                [tAnimateOnChange]="tagError()"
+                tAnimateClass="t-error-shake"
+                [tAnimateTruthyOnly]="true"
+                class="min-w-0 w-full sm:min-w-52 sm:flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                [class.border-red-400]="!!tagError()"
               />
 
               <datalist id="gallery-tag-suggestions">
@@ -587,63 +608,75 @@
                 }
               </datalist>
 
-              <button
-                type="button"
-                (click)="addTag()"
-                [disabled]="savingTags() || !tagInput().trim()"
-                class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50"
-              >
-                Adicionar
-              </button>
+              <div class="flex gap-2 w-full sm:w-auto">
+                <button
+                  type="button"
+                  (click)="addTag()"
+                  [disabled]="savingTags() || !tagInput().trim()"
+                  class="flex-1 sm:flex-initial rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50 t-press"
+                >
+                  Adicionar
+                </button>
 
-              <button
-                type="submit"
-                [disabled]="savingTags()"
-                class="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50"
-              >
-                {{ savingTags() ? 'Salvando…' : 'Salvar etiquetas' }}
-              </button>
+                <button
+                  type="submit"
+                  [disabled]="savingTags()"
+                  class="flex-1 sm:flex-initial rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
+                >
+                  <span [tAnimateOnChange]="savingTags()" tAnimateClass="t-text-swap">
+                    {{ savingTags() ? 'Salvando…' : 'Salvar etiquetas' }}
+                  </span>
+                </button>
+              </div>
             </div>
 
             @if (tagError(); as message) {
-              <p role="alert" class="text-xs text-red-700">{{ message }}</p>
+              <p role="alert" class="t-panel-reveal t-error-shake text-xs text-red-700">{{ message }}</p>
             } @else if (tagMessage()) {
-              <p role="status" class="text-xs text-neutral-700">{{ tagMessage() }}</p>
+              <div role="status" class="t-panel-reveal flex items-center gap-1.5 text-xs text-emerald-700">
+                <app-success-check sizeClass="h-4 w-4 bg-emerald-100 text-emerald-700" [iconSize]="10" />
+                <span>{{ tagMessage() }}</span>
+              </div>
             }
           </form>
 
           @if (image.status === 'FAILED' && image.errorMessage) {
             <div
               role="alert"
-              class="m-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700"
+              class="t-panel-reveal m-3.5 sm:m-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700"
             >
               <strong>Falha no processamento:</strong>
               {{ image.errorMessage }}
             </div>
           }
 
-          <div class="bg-neutral-100 p-4">
-            @if (image.resultUrl && previewTab() === 'result' && processed) {
-              <img
-                [src]="processed"
-                [alt]="'Resultado processado de ' + image.originalFilename"
-                class="mx-auto max-h-[60dvh] max-w-full object-contain"
-              />
-            } @else if (original) {
-              <img
-                [src]="original"
-                [alt]="image.originalFilename"
-                class="mx-auto max-h-[60dvh] max-w-full object-contain"
-              />
-            } @else {
-              <p class="text-center text-sm text-neutral-600">
-                Imagem indisponível para visualização.
-              </p>
-            }
+          <div class="bg-neutral-100 p-3 sm:p-4 overflow-hidden">
+            <div
+              [tAnimateOnChange]="previewTab()"
+              [tAnimateClass]="previewTab() === 'result' ? 't-page-forward' : 't-page-backward'"
+            >
+              @if (image.resultUrl && previewTab() === 'result' && processed) {
+                <img
+                  [src]="processed"
+                  [alt]="'Resultado processado de ' + image.originalFilename"
+                  class="mx-auto max-h-[55dvh] sm:max-h-[60dvh] max-w-full object-contain"
+                />
+              } @else if (original) {
+                <img
+                  [src]="original"
+                  [alt]="image.originalFilename"
+                  class="mx-auto max-h-[55dvh] sm:max-h-[60dvh] max-w-full object-contain"
+                />
+              } @else {
+                <p class="text-center text-sm text-neutral-600">
+                  Imagem indisponível para visualização.
+                </p>
+              }
+            </div>
           </div>
 
           @if (image.resultMetadata?.detectedObjects; as detections) {
-            <div class="space-y-2 border-t border-neutral-200 bg-neutral-50/70 px-4 py-3">
+            <div class="space-y-2 border-t border-neutral-200 bg-neutral-50/70 px-3.5 sm:px-4 py-3">
               <h3 class="text-xs font-semibold text-neutral-800">
                 Objetos detectados ({{ detections.length }})
               </h3>
@@ -655,7 +688,7 @@
               } @else {
                 <div class="flex flex-wrap gap-1.5">
                   @for (detection of detections; track $index) {
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                    <span class="t-badge-pop inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
                       <span>{{ detection.class }}</span>
 
                       <span class="text-[10px] text-emerald-600">
@@ -668,18 +701,18 @@
             </div>
           }
 
-          <div class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200 p-4">
-            <span class="text-sm text-neutral-600">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 border-t border-neutral-200 p-3.5 sm:p-4">
+            <span class="text-xs sm:text-sm text-neutral-600">
               {{ image.mimeType }} · {{ formatBytes(image.sizeBytes) }}
             </span>
 
-            <div class="flex items-center gap-4">
+            <div class="flex flex-wrap items-center gap-4">
               @if (processed) {
                 <a
                   [href]="processed"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 underline underline-offset-4"
+                  class="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-emerald-700 underline underline-offset-4"
                 >
                   <span>Abrir resultado IA</span>
                   <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />
@@ -691,7 +724,7 @@
                   [href]="original"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-sm font-medium text-blue-700 underline underline-offset-4"
+                  class="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-blue-700 underline underline-offset-4"
                 >
                   <span>Abrir original</span>
                   <ng-icon name="lucideExternalLink" size="14" aria-hidden="true" />

@@ -34,6 +34,8 @@ import { ImageSourcePipe } from '../../services/image/image-source.pipe';
 import { ImageService } from '../../services/image/image.service';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
+import { SuccessCheckComponent } from '../success-check/success-check.component';
 
 const processingOrder: readonly ImageStatus[] = [
   'UPLOADED',
@@ -57,6 +59,8 @@ interface SelectedUpload {
     NgIcon,
     StatusBadgeComponent,
     ProcessPanelComponent,
+    AnimateOnChangeDirective,
+    SuccessCheckComponent,
   ],
   viewProviders: [
     provideIcons({

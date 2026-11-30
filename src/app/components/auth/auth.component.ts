@@ -11,11 +11,13 @@ import {
   lucideUserPlus,
 } from '@ng-icons/lucide';
 import { AuthService } from '../../services/auth/auth.service';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
+import { SuccessCheckComponent } from '../success-check/success-check.component';
 
 @Component({
   selector: 'app-auth',
   standalone: true,
-  imports: [CommonModule, FormsModule, NgIcon],
+  imports: [CommonModule, FormsModule, NgIcon, AnimateOnChangeDirective, SuccessCheckComponent],
   viewProviders: [
     provideIcons({
       lucideLogIn,
@@ -37,6 +39,7 @@ export class AuthComponent {
   isLoading = false;
   errorMessage: string | null = null;
   successMessage: string | null = null;
+  errorShakeNonce = 0;
 
   constructor(
     private readonly authService: AuthService,
@@ -59,11 +62,13 @@ export class AuthComponent {
 
     if (!this.email || !this.password) {
       this.errorMessage = 'Preencha o e-mail e a senha.';
+      this.errorShakeNonce++;
       return;
     }
 
     if (this.mode === 'register' && !this.name) {
       this.errorMessage = 'Preencha seu nome.';
+      this.errorShakeNonce++;
       return;
     }
 
@@ -77,6 +82,7 @@ export class AuthComponent {
         },
         error: (err) => {
           this.isLoading = false;
+          this.errorShakeNonce++;
           if (err.status === 401) {
             this.errorMessage = 'E-mail ou senha inválidos.';
           } else {
@@ -94,6 +100,7 @@ export class AuthComponent {
         },
         error: (err) => {
           this.isLoading = false;
+          this.errorShakeNonce++;
           this.errorMessage = err.error?.message || 'Falha ao cadastrar. Verifique os dados informados.';
         },
       });

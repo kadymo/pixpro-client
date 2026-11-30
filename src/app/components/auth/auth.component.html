@@ -1,5 +1,10 @@
-<div class="max-w-sm mx-auto py-8">
-  <div class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-6">
+<div class="max-w-sm mx-auto py-4 sm:py-8">
+  <div
+    [tAnimateOnChange]="errorShakeNonce"
+    tAnimateClass="t-error-shake"
+    [tAnimateTruthyOnly]="true"
+    class="t-card-resize bg-white border border-neutral-200 rounded-xl p-5 sm:p-6 shadow-sm space-y-5 sm:space-y-6"
+  >
     <!-- Abas Login / Registro -->
     <div class="flex border-b border-neutral-100 pb-2">
       <button
@@ -31,39 +36,47 @@
     <!-- Mensagem de Sucesso -->
     <div
       *ngIf="successMessage"
-      class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800"
+      class="t-panel-reveal flex items-center gap-2.5 p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800"
     >
-      {{ successMessage }}
+      <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
+      <span>{{ successMessage }}</span>
     </div>
 
     <!-- Mensagem de Erro -->
     <div
       *ngIf="errorMessage"
-      class="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700"
+      role="alert"
+      class="t-panel-reveal p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-700"
     >
       {{ errorMessage }}
     </div>
 
     <!-- Formulário -->
     <form (ngSubmit)="submit()" class="space-y-4">
-      <div *ngIf="mode === 'register'" class="space-y-1">
-        <label for="name" class="block text-xs font-medium text-neutral-600">Nome</label>
-        <div class="relative">
-          <ng-icon
-            name="lucideUser"
-            size="15"
-            class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
-            aria-hidden="true"
-          />
-          <input
-            id="name"
-            name="name"
-            type="text"
-            [(ngModel)]="name"
-            placeholder="Seu nome"
-            required
-            class="w-full pl-9 pr-3 py-2 text-sm bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
-          />
+      <!-- Campo Nome com Panel collapse suave para evitar pulo no card -->
+      <div class="t-panel-collapse" [class.is-open]="mode === 'register'">
+        <div class="t-panel-collapse-inner">
+          <div class="space-y-1 pb-0.5">
+            <label for="name" class="block text-xs font-medium text-neutral-600">Nome</label>
+            <div class="relative">
+              <ng-icon
+                name="lucideUser"
+                size="15"
+                class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"
+                aria-hidden="true"
+              />
+              <input
+                id="name"
+                name="name"
+                type="text"
+                [(ngModel)]="name"
+                placeholder="Seu nome"
+                [required]="mode === 'register'"
+                [disabled]="mode !== 'register'"
+                class="w-full pl-9 pr-3 py-2 text-sm bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -112,11 +125,15 @@
       <button
         type="submit"
         [disabled]="isLoading"
-        class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-medium rounded-lg shadow-sm transition-colors mt-2 inline-flex items-center justify-center gap-1.5"
+        class="w-full py-2.5 px-4 bg-neutral-900 hover:bg-neutral-800 disabled:opacity-50 text-white text-xs font-medium rounded-lg shadow-sm t-press mt-2 inline-flex items-center justify-center gap-1.5"
       >
-        <ng-icon [name]="mode === 'login' ? 'lucideLogIn' : 'lucideUserPlus'" size="15" aria-hidden="true" />
-        <span *ngIf="!isLoading">{{ mode === 'login' ? 'Entrar' : 'Cadastrar' }}</span>
-        <span *ngIf="isLoading">{{ mode === 'login' ? 'Entrando...' : 'Cadastrando...' }}</span>
+        <span [tAnimateOnChange]="mode" tAnimateClass="t-icon-swap">
+          <ng-icon [name]="mode === 'login' ? 'lucideLogIn' : 'lucideUserPlus'" size="15" aria-hidden="true" />
+        </span>
+        <span [tAnimateOnChange]="mode + ':' + isLoading" tAnimateClass="t-text-swap">
+          <ng-container *ngIf="!isLoading">{{ mode === 'login' ? 'Entrar' : 'Cadastrar' }}</ng-container>
+          <ng-container *ngIf="isLoading">{{ mode === 'login' ? 'Entrando...' : 'Cadastrando...' }}</ng-container>
+        </span>
       </button>
     </form>
   </div>

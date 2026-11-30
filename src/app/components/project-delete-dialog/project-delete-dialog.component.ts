@@ -18,10 +18,12 @@ import {
   ProjectImagePolicy,
 } from '../../models/project.model';
 import { ProjectService } from '../../services/project/project.service';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 @Component({
   selector: 'app-project-delete-dialog',
   standalone: true,
+  imports: [AnimateOnChangeDirective],
   templateUrl: './project-delete-dialog.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

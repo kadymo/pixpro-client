@@ -48,7 +48,7 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
         [disabled]="isDisabled()"
         (click)="toggle()"
         (keydown)="onTriggerKeydown($event)"
-        class="w-full flex items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-left text-sm font-normal text-neutral-900 shadow-sm transition-colors hover:border-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:opacity-60"
+        class="w-full flex items-center justify-between gap-2 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-left text-sm font-normal text-neutral-900 shadow-sm t-press hover:border-neutral-400 focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:opacity-60"
       >
         <span class="flex items-center gap-2 min-w-0 truncate" [class.text-neutral-400]="!selectedOption()">
           @if (prefixIcon(); as iconName) {
@@ -68,7 +68,7 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
       @if (isOpen()) {
         <ul
           role="listbox"
-          class="absolute left-0 right-0 z-50 mt-1.5 max-h-56 min-w-full overflow-auto rounded-xl border border-neutral-200 bg-white p-1 shadow-lg ring-1 ring-black/5"
+          class="t-dropdown absolute left-0 right-0 z-50 mt-1.5 max-h-56 min-w-full overflow-auto rounded-xl border border-neutral-200 bg-white p-1 shadow-lg ring-1 ring-black/5"
         >
           @for (opt of options(); track opt.label; let i = $index) {
             <li role="presentation">
@@ -78,7 +78,7 @@ const NO_INPUT_VALUE = Symbol('NO_INPUT_VALUE');
                 [attr.aria-selected]="isSelected(opt.value)"
                 (click)="selectOption(opt)"
                 (mouseenter)="highlightedIndex.set(i)"
-                class="w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
+                class="w-full flex items-center justify-between gap-2 rounded-lg px-2.5 py-2.5 sm:py-2 text-left text-sm transition-colors"
                 [ngClass]="
                   isSelected(opt.value)
                     ? 'bg-neutral-900 text-white font-medium'

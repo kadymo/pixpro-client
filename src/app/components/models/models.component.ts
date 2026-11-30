@@ -19,6 +19,7 @@ import {
   ModelsService,
 } from '../../services/models.service';
 import { AuthService } from '../../services/auth/auth.service';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 export interface ModelTypeGroup {
   type: AiModelType;
@@ -57,7 +58,7 @@ const DISPLAY_ORDER: readonly AiModelType[] = [
 @Component({
   selector: 'app-models',
   standalone: true,
-  imports: [CommonModule, RouterLink, NgIcon],
+  imports: [CommonModule, RouterLink, NgIcon, AnimateOnChangeDirective],
   viewProviders: [
     provideIcons({
       lucideLayers,

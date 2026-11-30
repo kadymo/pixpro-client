@@ -20,6 +20,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { finalize } from 'rxjs';
 import { Project } from '../../models/project.model';
 import { ProjectService } from '../../services/project/project.service';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 const trimmedNameValidator: ValidatorFn = (control) => {
   const name = String(control.value ?? '').trim();
@@ -33,7 +34,7 @@ const trimmedNameValidator: ValidatorFn = (control) => {
 @Component({
   selector: 'app-project-form',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, AnimateOnChangeDirective],
   templateUrl: './project-form.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,6 +49,7 @@ export class ProjectFormComponent implements OnChanges {
 
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
+  readonly shakeNonce = signal(0);
 
   readonly form = new FormGroup({
     name: new FormControl('', {
@@ -74,7 +76,10 @@ export class ProjectFormComponent implements OnChanges {
 
     this.form.markAllAsTouched();
 
-    if (this.form.invalid) return;
+    if (this.form.invalid) {
+      this.shakeNonce.update((n) => n + 1);
+      return;
+    }
 
     const value = this.form.getRawValue();
 

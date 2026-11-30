@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { IMAGE_STATUS_LABELS, ImageStatus } from '../../models/image.model';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 const classes: Record<ImageStatus, string> = {
   UPLOADED: 'bg-blue-50 text-blue-700 border-blue-200',
@@ -12,11 +13,17 @@ const classes: Record<ImageStatus, string> = {
 @Component({
   selector: 'app-status-badge',
   standalone: true,
+  imports: [AnimateOnChangeDirective],
   template: `
-    <span role="status" [attr.data-status]="status()"
-      class="inline-flex rounded-full border px-2 py-0.5 text-xs font-medium"
-      [class]="classes[status()]">
-      {{ labels[status()] }}
+    <span
+      role="status"
+      [attr.data-status]="status()"
+      class="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium transition-colors duration-200"
+      [class]="classes[status()]"
+    >
+      <span [tAnimateOnChange]="status()" tAnimateClass="t-text-swap">
+        {{ labels[status()] }}
+      </span>
     </span>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -22,6 +22,7 @@ import {
 import { ImageSummary } from '../../models/image.model';
 import { Project } from '../../models/project.model';
 import { ProjectService } from '../../services/project/project.service';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 export interface ProjectImagesChanged {
   imageIds: string[];
@@ -31,6 +32,7 @@ export interface ProjectImagesChanged {
 @Component({
   selector: 'app-project-image-actions',
   standalone: true,
+  imports: [AnimateOnChangeDirective],
   templateUrl: './project-image-actions.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

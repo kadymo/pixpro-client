@@ -1,8 +1,8 @@
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="max-w-5xl mx-auto space-y-5 sm:space-y-6">
   <!-- Cabeçalho e Filtros por Tipo -->
-  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+  <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3.5 sm:gap-4">
     <div class="min-w-0">
-      <h1 class="text-xl font-semibold tracking-tight text-neutral-900">
+      <h1 class="text-lg sm:text-xl font-semibold tracking-tight text-neutral-900">
         Modelos de Inteligência Artificial
       </h1>
       <p class="text-xs text-neutral-500 mt-1">
@@ -10,12 +10,12 @@
       </p>
     </div>
 
-    <div class="inline-flex items-center gap-1 bg-neutral-100 p-1 rounded-lg border border-neutral-200 shrink-0 self-start md:self-auto">
+    <div class="flex flex-wrap sm:inline-flex items-center gap-1 bg-neutral-100 p-1 rounded-lg border border-neutral-200 w-full sm:w-auto shrink-0 self-start md:self-auto">
       <button
         *ngFor="let opt of filterOptions"
         type="button"
         (click)="selectFilter(opt.value)"
-        class="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-1.5 text-xs font-medium rounded-md transition-colors"
+        class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 whitespace-nowrap px-2.5 sm:px-3 py-1.5 text-xs font-medium rounded-md t-press"
         [ngClass]="
           selectedFilter === opt.value
             ? 'bg-white text-neutral-900 shadow-sm'
@@ -29,13 +29,13 @@
   </div>
 
   <!-- Estado de Carregamento (RNF-34) -->
-  <div *ngIf="isLoading" class="space-y-4" aria-live="polite">
+  <div *ngIf="isLoading" class="t-panel-reveal space-y-4" aria-live="polite">
     <div
       *ngFor="let _ of [1, 2]"
-      class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm animate-pulse space-y-4"
+      class="bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 shadow-sm animate-pulse space-y-4"
     >
-      <div class="flex items-center justify-between">
-        <div class="h-4 bg-neutral-200 rounded w-48"></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="h-4 bg-neutral-200 rounded w-40 sm:w-48"></div>
         <div class="h-5 bg-neutral-100 rounded-full w-20"></div>
       </div>
       <div class="h-3 bg-neutral-100 rounded w-full"></div>
@@ -47,17 +47,20 @@
   <!-- Estado de Erro / Autenticação Necessária -->
   <div
     *ngIf="!isLoading && errorMessage"
-    class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-4"
+    class="t-panel-reveal bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 shadow-sm space-y-4"
+    [class.t-error-shake]="!requiresAuth"
     role="alert"
   >
     <div class="flex items-start gap-3">
       <div
+        [tAnimateOnChange]="requiresAuth"
+        tAnimateClass="t-icon-swap"
         class="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0"
         [ngClass]="requiresAuth ? 'bg-neutral-100 text-neutral-800' : 'bg-red-50 text-red-600'"
       >
         <ng-icon [name]="requiresAuth ? 'lucideLock' : 'lucideTriangleAlert'" size="16" aria-hidden="true" />
       </div>
-      <div class="space-y-1 flex-1">
+      <div class="space-y-1 flex-1 min-w-0">
         <h2 class="text-sm font-semibold text-neutral-900">
           {{ requiresAuth ? 'Autenticação necessária' : 'Erro ao carregar modelos' }}
         </h2>
@@ -72,7 +75,7 @@
         *ngIf="!requiresAuth"
         type="button"
         (click)="loadModels()"
-        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
+        class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg t-press"
       >
         <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
         <span>Tentar novamente</span>
@@ -81,7 +84,7 @@
         *ngIf="requiresAuth"
         type="button"
         (click)="goToLogin()"
-        class="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg transition-colors"
+        class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 px-4 py-2 text-xs font-medium bg-neutral-900 hover:bg-neutral-800 text-white rounded-lg t-press"
       >
         <ng-icon name="lucideLogIn" size="14" aria-hidden="true" />
         <span>Fazer Login</span>
@@ -92,7 +95,7 @@
   <!-- Estado Vazio -->
   <div
     *ngIf="!isLoading && !errorMessage && groupedModels.length === 0"
-    class="bg-white border border-neutral-200 rounded-xl p-10 text-center space-y-2 shadow-sm"
+    class="t-panel-reveal bg-white border border-neutral-200 rounded-xl p-6 sm:p-10 text-center space-y-2 shadow-sm"
   >
     <p class="text-sm font-medium text-neutral-900">
       Nenhum modelo encontrado para esta categoria
@@ -103,7 +106,12 @@
   </div>
 
   <!-- Listagem Agrupada por Tipo (US-2.1) -->
-  <div *ngIf="!isLoading && !errorMessage && groupedModels.length > 0" class="space-y-8">
+  <div
+    *ngIf="!isLoading && !errorMessage && groupedModels.length > 0"
+    [tAnimateOnChange]="selectedFilter"
+    tAnimateClass="t-panel-reveal"
+    class="t-panel-reveal space-y-6 sm:space-y-8"
+  >
     <section *ngFor="let group of groupedModels" class="space-y-3">
       <div class="border-b border-neutral-200 pb-2">
         <h2 class="text-sm font-semibold text-neutral-900">
@@ -117,20 +125,20 @@
       <div class="grid grid-cols-1 gap-4">
         <article
           *ngFor="let model of group.models"
-          class="bg-white border border-neutral-200 rounded-xl p-6 shadow-sm space-y-4"
+          class="t-card-hover bg-white border border-neutral-200 rounded-xl p-4 sm:p-6 shadow-sm space-y-4"
         >
-          <div class="flex items-start justify-between gap-4">
-            <div>
-              <h3 class="text-base font-semibold text-neutral-900">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 sm:gap-4">
+            <div class="min-w-0">
+              <h3 class="text-sm sm:text-base font-semibold text-neutral-900">
                 {{ model.name }}
               </h3>
-              <p class="text-[11px] font-mono text-neutral-400 mt-0.5">
+              <p class="text-[11px] font-mono text-neutral-400 mt-0.5 break-all">
                 ID: {{ model.id }}
               </p>
             </div>
 
             <span
-              class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-100 text-neutral-800 border border-neutral-200"
+              class="self-start inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-neutral-100 text-neutral-800 border border-neutral-200 shrink-0"
             >
               {{ getTypeBadgeLabel(model.type) }}
             </span>
@@ -155,7 +163,7 @@
                 *ngFor="let param of model.parameters"
                 class="p-3 rounded-lg bg-neutral-50 border border-neutral-200/80 space-y-1.5"
               >
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <span class="text-xs font-medium text-neutral-900">
                     {{ param.label }}
                   </span>

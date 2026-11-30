@@ -4,11 +4,11 @@
   aria-describedby="delete-project-description"
   (cancel)="onEscape($event)"
   [attr.aria-busy]="deleting()"
-  class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/50"
+  class="t-modal m-auto w-[calc(100%-1rem)] sm:w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-4 sm:p-6 shadow-xl backdrop:bg-black/50"
 >
   <h2
     id="delete-project-title"
-    class="text-lg font-semibold text-neutral-900"
+    class="text-base sm:text-lg font-semibold text-neutral-900"
   >
     Excluir projeto
   </h2>
@@ -32,7 +32,9 @@
     </legend>
 
     <label
-      class="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-3"
+      class="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-3 transition-colors hover:bg-neutral-50"
+      [class.border-neutral-900]="policy() === 'UNASSIGN_IMAGES'"
+      [class.bg-neutral-50]="policy() === 'UNASSIGN_IMAGES'"
     >
       <input
         type="radio"
@@ -81,18 +83,18 @@
   </p>
 
   @if (error(); as message) {
-    <p role="alert" class="mt-4 text-sm text-red-700">
+    <p role="alert" class="t-panel-reveal t-error-shake mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
       {{ message }}
     </p>
   }
 
-  <div class="mt-6 flex justify-end gap-3">
+  <div class="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2 sm:gap-3">
     <button
       type="button"
       autofocus
       (click)="cancel()"
       [disabled]="deleting()"
-      class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+      class="w-full sm:w-auto rounded-lg border border-neutral-300 px-4 py-2.5 sm:py-2 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 t-press"
     >
       Cancelar
     </button>
@@ -101,9 +103,11 @@
       type="button"
       (click)="confirm()"
       [disabled]="deleting() || !policy()"
-      class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+      class="w-full sm:w-auto rounded-lg bg-red-700 px-4 py-2.5 sm:py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50 t-press"
     >
-      {{ deleting() ? 'Excluindo...' : 'Excluir projeto' }}
+      <span [tAnimateOnChange]="deleting()" tAnimateClass="t-text-swap">
+        {{ deleting() ? 'Excluindo...' : 'Excluir projeto' }}
+      </span>
     </button>
   </div>
 </dialog>

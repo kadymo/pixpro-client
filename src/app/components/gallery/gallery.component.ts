@@ -66,6 +66,8 @@ import {
   ProjectImageActionsComponent,
   type ProjectImagesChanged,
 } from '../project-image-actions/project-image-actions.component';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
+import { SuccessCheckComponent } from '../success-check/success-check.component';
 
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
@@ -88,6 +90,8 @@ const MAX_PROJECT_SELECTION = 100;
     ProcessPanelComponent,
     ProjectSidebarComponent,
     ProjectImageActionsComponent,
+    AnimateOnChangeDirective,
+    SuccessCheckComponent,
   ],
   viewProviders: [
     provideIcons({
@@ -165,6 +169,7 @@ export class GalleryComponent {
   ];
 
   readonly viewMode = signal<ViewMode>('grid');
+  readonly pageTransitionClass = signal('t-panel-reveal');
   readonly search = signal('');
   readonly error = signal<string | null>(null);
   readonly loginMessage = signal<string | null>(null);
@@ -382,6 +387,14 @@ export class GalleryComponent {
   }
 
   loadImages(page = this.requestedPage): void {
+    if (page > this.requestedPage) {
+      this.pageTransitionClass.set('t-page-forward');
+    } else if (page < this.requestedPage) {
+      this.pageTransitionClass.set('t-page-backward');
+    } else {
+      this.pageTransitionClass.set('t-panel-reveal');
+    }
+
     this.requestedPage = page;
 
     this.pageRequests.next({

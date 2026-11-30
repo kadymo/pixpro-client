@@ -39,6 +39,7 @@ import {
   lucideX,
 } from '@ng-icons/lucide';
 import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 
 function integerValidator(): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -72,7 +73,7 @@ const MODEL_TYPE_LABELS: Record<AiModelType, string> = {
 @Component({
   selector: 'app-process-panel',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, NgIcon, CustomSelectComponent],
+  imports: [CommonModule, ReactiveFormsModule, NgIcon, CustomSelectComponent, AnimateOnChangeDirective],
   viewProviders: [
     provideIcons({
       lucideCpu,
@@ -103,6 +104,7 @@ export class ProcessPanelComponent implements OnInit {
   readonly isNotReadyConflict = signal(false);
   readonly serverFieldErrors = signal<Record<string, string>>({});
   readonly blockedFilenames = signal<string[]>([]);
+  readonly validationShakeNonce = signal(0);
 
   readonly typeLabels = MODEL_TYPE_LABELS;
   parametersForm = new FormGroup<Record<string, FormControl<unknown>>>({});
@@ -251,6 +253,7 @@ export class ProcessPanelComponent implements OnInit {
 
     if (this.parametersForm.invalid) {
       this.parametersForm.markAllAsTouched();
+      this.validationShakeNonce.update((n) => n + 1);
       return;
     }
 

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   input,
   output,
@@ -17,18 +18,31 @@ import {
   switchMap,
   timeout,
 } from 'rxjs';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideChevronDown, lucideFolderKanban } from '@ng-icons/lucide';
 import { Project } from '../../models/project.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ProjectService } from '../../services/project/project.service';
 import { ProjectFormComponent } from '../project-form/project-form.component';
 import { ProjectDeleteDialogComponent } from '../project-delete-dialog/project-delete-dialog.component';
+import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
+import { SuccessCheckComponent } from '../success-check/success-check.component';
 
 @Component({
   selector: 'app-project-sidebar',
   standalone: true,
   imports: [
+    NgIcon,
     ProjectFormComponent,
     ProjectDeleteDialogComponent,
+    AnimateOnChangeDirective,
+    SuccessCheckComponent,
+  ],
+  viewProviders: [
+    provideIcons({
+      lucideChevronDown,
+      lucideFolderKanban,
+    }),
   ],
   templateUrl: './project-sidebar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +66,14 @@ export class ProjectSidebarComponent {
   readonly editingProject = signal<Project | null>(null);
   readonly deleteTarget = signal<Project | null>(null);
   readonly notice = signal<string | null>(null);
+  readonly mobileExpanded = signal(false);
+
+  readonly activeFilterLabel = computed(() => {
+    const id = this.selectedProjectId();
+    if (!id) return 'Todas as imagens';
+    if (id === 'none') return 'Sem projeto';
+    return this.projects().find((p) => p.id === id)?.name ?? 'Projeto';
+  });
 
   constructor() {
     this.auth.currentUser$
@@ -101,13 +123,19 @@ export class ProjectSidebarComponent {
     this.reloadRequests.next();
   }
 
+  toggleMobileExpanded(): void {
+    this.mobileExpanded.update((open) => !open);
+  }
+
   select(projectId?: string): void {
+    this.mobileExpanded.set(false);
     this.projectSelected.emit(projectId);
   }
 
   openCreate(): void {
     if (this.editorOpen() || this.deleteTarget()) return;
 
+    this.mobileExpanded.set(true);
     this.editingProject.set(null);
     this.notice.set(null);
     this.editorOpen.set(true);
@@ -116,6 +144,7 @@ export class ProjectSidebarComponent {
   openEdit(project: Project): void {
     if (this.editorOpen() || this.deleteTarget()) return;
 
+    this.mobileExpanded.set(true);
     this.editingProject.set(project);
     this.notice.set(null);
     this.editorOpen.set(true);

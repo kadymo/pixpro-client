@@ -1,0 +1,488 @@
+/* ==========================================================================
+   PixPro Motion System — inspired by transitions.dev free motion recipes
+   Namespaced under .t-* classes with semantic :root tokens and
+   built-in prefers-reduced-motion accessibility guard.
+   ========================================================================== */
+
+:root {
+  --t-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --t-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --t-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  --t-duration-fast: 160ms;
+  --t-duration-base: 240ms;
+  --t-duration-slow: 340ms;
+  --t-duration-shake: 420ms;
+  --t-duration-check: 520ms;
+
+  --t-blur-sm: 3px;
+  --t-blur-md: 6px;
+  --t-distance-xs: 4px;
+  --t-distance-sm: 8px;
+  --t-distance-md: 16px;
+}
+
+/* --------------------------------------------------------------------------
+   1. Modal Open / Close (.t-modal, .t-modal-backdrop, dialog.t-modal)
+   -------------------------------------------------------------------------- */
+@keyframes t-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes t-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--t-distance-sm)) scale(0.96);
+    filter: blur(var(--t-blur-sm));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.t-modal-backdrop {
+  animation: t-backdrop-in var(--t-duration-fast) var(--t-ease-out) backwards;
+}
+
+.t-modal {
+  animation: t-modal-in var(--t-duration-base) var(--t-ease-out) backwards;
+}
+
+/* Native <dialog> open animation with smooth backdrop */
+dialog.t-modal {
+  animation: none;
+  opacity: 0;
+  transform: translateY(var(--t-distance-sm)) scale(0.96);
+  filter: blur(var(--t-blur-sm));
+  transition:
+    opacity var(--t-duration-base) var(--t-ease-out),
+    transform var(--t-duration-base) var(--t-ease-out),
+    filter var(--t-duration-base) var(--t-ease-out),
+    overlay var(--t-duration-fast) allow-discrete,
+    display var(--t-duration-fast) allow-discrete;
+}
+
+dialog.t-modal[open] {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+dialog.t-modal::backdrop {
+  opacity: 0;
+  backdrop-filter: blur(0px);
+  transition:
+    opacity var(--t-duration-base) var(--t-ease-out),
+    backdrop-filter var(--t-duration-base) var(--t-ease-out),
+    overlay var(--t-duration-fast) allow-discrete,
+    display var(--t-duration-fast) allow-discrete;
+}
+
+dialog.t-modal[open]::backdrop {
+  opacity: 1;
+  backdrop-filter: blur(3px);
+}
+
+@starting-style {
+  dialog.t-modal[open] {
+    opacity: 0;
+    transform: translateY(var(--t-distance-sm)) scale(0.96);
+    filter: blur(var(--t-blur-sm));
+  }
+
+  dialog.t-modal[open]::backdrop {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. Menu Dropdown (.t-dropdown, origin-aware open/close)
+   -------------------------------------------------------------------------- */
+@keyframes t-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+    filter: blur(var(--t-blur-sm));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.t-dropdown {
+  transform-origin: top center;
+  animation: t-dropdown-in var(--t-duration-fast) var(--t-ease-out) backwards;
+}
+
+.t-dropdown-right {
+  transform-origin: top right;
+}
+
+/* Stateful dropdown (stays mounted for both open & close transitions) */
+.t-dropdown-surface {
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  filter: blur(var(--t-blur-sm));
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--t-duration-fast) var(--t-ease-out),
+    transform var(--t-duration-fast) var(--t-ease-out),
+    filter var(--t-duration-fast) var(--t-ease-out),
+    visibility var(--t-duration-fast) linear;
+}
+
+.t-dropdown-surface.is-open {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  filter: blur(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+/* --------------------------------------------------------------------------
+   3. Panel Reveal (.t-panel-reveal, .t-panel-collapse)
+   -------------------------------------------------------------------------- */
+@keyframes t-panel-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(var(--t-distance-sm));
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.t-panel-reveal {
+  animation: t-panel-reveal var(--t-duration-base) var(--t-ease-out) backwards;
+}
+
+.t-panel-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--t-duration-base) var(--t-ease-out),
+    opacity var(--t-duration-fast) var(--t-ease-out);
+}
+
+.t-panel-collapse > .t-panel-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+.t-panel-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   4. Card Resize (.t-card-resize & .t-card-hover)
+   -------------------------------------------------------------------------- */
+.t-card-resize {
+  interpolate-size: allow-keywords;
+  transition:
+    height var(--t-duration-base) var(--t-ease-out),
+    box-shadow var(--t-duration-fast) var(--t-ease-out),
+    border-color var(--t-duration-fast) var(--t-ease-out);
+}
+
+.t-card-hover {
+  transition:
+    transform var(--t-duration-fast) var(--t-ease-out),
+    box-shadow var(--t-duration-fast) var(--t-ease-out),
+    border-color var(--t-duration-fast) var(--t-ease-out);
+}
+
+.t-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.14);
+  border-color: rgb(212 212 212);
+}
+
+/* --------------------------------------------------------------------------
+   5. Page Side-by-Side (.t-page-enter, .t-page-forward, .t-page-backward)
+   -------------------------------------------------------------------------- */
+@keyframes t-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes t-page-forward {
+  from {
+    opacity: 0;
+    transform: translateX(var(--t-distance-md));
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes t-page-backward {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--t-distance-md) * -1));
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
+}
+
+.t-page-enter {
+  animation: t-page-enter var(--t-duration-base) var(--t-ease-out) backwards;
+}
+
+.t-page-forward {
+  animation: t-page-forward var(--t-duration-base) var(--t-ease-out) backwards;
+}
+
+.t-page-backward {
+  animation: t-page-backward var(--t-duration-base) var(--t-ease-out) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   6. Text States Swap (.t-text-swap)
+   -------------------------------------------------------------------------- */
+@keyframes t-text-swap {
+  from {
+    opacity: 0;
+    transform: translateY(var(--t-distance-xs));
+    filter: blur(var(--t-blur-sm));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+.t-text-swap {
+  display: inline-block;
+  animation: t-text-swap var(--t-duration-fast) var(--t-ease-out) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   7. Error State Shake (.t-error-shake)
+   -------------------------------------------------------------------------- */
+@keyframes t-error-shake {
+  0% {
+    transform: translateX(0);
+  }
+  18% {
+    transform: translateX(-6px);
+  }
+  36% {
+    transform: translateX(6px);
+  }
+  54% {
+    transform: translateX(-4px);
+  }
+  72% {
+    transform: translateX(3px);
+  }
+  88% {
+    transform: translateX(-1px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.t-error-shake {
+  animation: t-error-shake var(--t-duration-shake) var(--t-ease-standard) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   8. Success Check (.t-success-check)
+   -------------------------------------------------------------------------- */
+@keyframes t-success-circle {
+  0% {
+    opacity: 0;
+    transform: scale(0.75) translateY(4px) rotate(-14deg);
+    filter: blur(var(--t-blur-sm));
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.06) translateY(-1px) rotate(2deg);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+@keyframes t-success-stroke {
+  0% {
+    stroke-dashoffset: 28;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+.t-success-check {
+  animation: t-success-circle var(--t-duration-check) var(--t-ease-spring) backwards;
+}
+
+.t-success-check-path {
+  stroke-dasharray: 28;
+  stroke-dashoffset: 28;
+  animation: t-success-stroke 360ms var(--t-ease-out) 120ms forwards;
+}
+
+/* --------------------------------------------------------------------------
+   9. Number Pop-in (.t-number-pop)
+   -------------------------------------------------------------------------- */
+@keyframes t-number-pop {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.92);
+    filter: blur(2.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.t-number-pop {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  animation: t-number-pop 200ms var(--t-ease-spring) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   10. Notification Badge (.t-badge-pop)
+   -------------------------------------------------------------------------- */
+@keyframes t-badge-pop {
+  from {
+    opacity: 0;
+    transform: translate(6px, -6px) scale(0.8);
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
+.t-badge-pop {
+  animation: t-badge-pop 280ms var(--t-ease-spring) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   11. Icon Swap (.t-icon-swap)
+   -------------------------------------------------------------------------- */
+@keyframes t-icon-swap {
+  from {
+    opacity: 0;
+    transform: scale(0.65) rotate(-12deg);
+    filter: blur(var(--t-blur-sm));
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+    filter: blur(0);
+  }
+}
+
+.t-icon-swap {
+  display: inline-flex;
+  animation: t-icon-swap 210ms var(--t-ease-spring) backwards;
+}
+
+/* --------------------------------------------------------------------------
+   Tactile press helper for primary/secondary buttons
+   -------------------------------------------------------------------------- */
+.t-press {
+  transition:
+    transform 120ms var(--t-ease-out),
+    background-color var(--t-duration-fast) var(--t-ease-out),
+    border-color var(--t-duration-fast) var(--t-ease-out),
+    color var(--t-duration-fast) var(--t-ease-out),
+    box-shadow var(--t-duration-fast) var(--t-ease-out);
+}
+
+.t-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* --------------------------------------------------------------------------
+   Accessibility Guard: Respect prefers-reduced-motion
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .t-modal-backdrop,
+  .t-modal,
+  dialog.t-modal,
+  dialog.t-modal::backdrop,
+  .t-dropdown,
+  .t-dropdown-surface,
+  .t-panel-reveal,
+  .t-panel-collapse,
+  .t-card-resize,
+  .t-card-hover,
+  .t-page-enter,
+  .t-page-forward,
+  .t-page-backward,
+  .t-text-swap,
+  .t-error-shake,
+  .t-success-check,
+  .t-success-check-path,
+  .t-number-pop,
+  .t-badge-pop,
+  .t-icon-swap,
+  .t-press {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    filter: none !important;
+  }
+
+  .t-card-hover:hover,
+  .t-press:active:not(:disabled) {
+    transform: none !important;
+  }
+
+  .t-success-check-path {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+}

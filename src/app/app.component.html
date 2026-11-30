@@ -1,73 +1,178 @@
 <div class="min-h-screen flex flex-col bg-[#fafafa] text-neutral-900 font-sans">
-  <header class="bg-white border-b border-neutral-200 sticky top-0 z-50">
-      <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
-        <div class="flex items-center gap-8">
-          <a routerLink="/" class="text-lg font-bold tracking-tight text-neutral-900">
-            PixPro
+  <header class="bg-white/95 backdrop-blur-sm border-b border-neutral-200 sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-3 md:gap-8 min-w-0">
+        <!-- Botão de menu mobile -->
+        <button
+          type="button"
+          (click)="toggleMobileMenu()"
+          [attr.aria-expanded]="mobileMenuOpen()"
+          aria-controls="mobile-primary-nav"
+          aria-label="Abrir ou fechar menu de navegação"
+          class="md:hidden inline-flex items-center justify-center h-9 w-9 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 t-press shrink-0"
+        >
+          <span [tAnimateOnChange]="mobileMenuOpen()" tAnimateClass="t-icon-swap">
+            <ng-icon [name]="mobileMenuOpen() ? 'lucideX' : 'lucideMenu'" size="18" aria-hidden="true" />
+          </span>
+        </button>
+
+        <a routerLink="/" class="text-lg font-bold tracking-tight text-neutral-900 shrink-0">
+          PixPro
+        </a>
+
+        <!-- Navegação desktop -->
+        <nav aria-label="Navegação principal" class="hidden md:flex items-center gap-1 lg:gap-2 text-sm font-medium">
+          <a
+            routerLink="/upload"
+            routerLinkActive="bg-neutral-100 text-neutral-900 font-semibold"
+            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+          >
+            <ng-icon name="lucideUpload" size="15" aria-hidden="true" />
+            <span>Upload</span>
           </a>
-
-          <nav class="flex items-center gap-4 text-sm font-medium">
-            <a routerLink="/upload" routerLinkActive="text-neutral-900 font-semibold"
-              class="inline-flex items-center gap-1.5 text-neutral-400 hover:text-neutral-900 transition-colors">
-              <ng-icon name="lucideUpload" size="15" aria-hidden="true" />
-              <span>Upload</span>
-            </a>
-            <a routerLink="/models" routerLinkActive="text-neutral-900 font-semibold"
-              class="inline-flex items-center gap-1.5 text-neutral-400 hover:text-neutral-900 transition-colors">
-              <ng-icon name="lucideCpu" size="15" aria-hidden="true" />
-              <span>Modelos IA</span>
-            </a>
-            <a routerLink="/gallery" routerLinkActive="text-neutral-900 font-semibold"
-              class="inline-flex items-center gap-1.5 text-neutral-400 hover:text-neutral-900 transition-colors">
-              <ng-icon name="lucideImages" size="15" aria-hidden="true" />
-              <span>Galeria</span>
-            </a>
-            <a routerLink="/projects" routerLinkActive="text-neutral-900 font-semibold"
-              class="inline-flex items-center gap-1.5 text-neutral-400 hover:text-neutral-900 transition-colors">
-              <ng-icon name="lucideFolderKanban" size="15" aria-hidden="true" />
-              <span>Projetos</span>
-            </a>
-          </nav>
-        </div>
-
-        <!-- Canto direito: Usuário / Login / Logout no hover -->
-        <div class="flex items-center">
-          <!-- Não logado -->
-          <a *ngIf="!authService.currentUser" routerLink="/login"
-            class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-900 border border-neutral-300 hover:border-neutral-900 px-3.5 py-1.5 rounded-lg transition-colors">
-            <ng-icon name="lucideLogIn" size="14" aria-hidden="true" />
-            <span>Entrar</span>
+          <a
+            routerLink="/models"
+            routerLinkActive="bg-neutral-100 text-neutral-900 font-semibold"
+            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+          >
+            <ng-icon name="lucideCpu" size="15" aria-hidden="true" />
+            <span>Modelos IA</span>
           </a>
+          <a
+            routerLink="/gallery"
+            routerLinkActive="bg-neutral-100 text-neutral-900 font-semibold"
+            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+          >
+            <ng-icon name="lucideImages" size="15" aria-hidden="true" />
+            <span>Galeria</span>
+          </a>
+          <a
+            routerLink="/projects"
+            routerLinkActive="bg-neutral-100 text-neutral-900 font-semibold"
+            class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+          >
+            <ng-icon name="lucideFolderKanban" size="15" aria-hidden="true" />
+            <span>Projetos</span>
+          </a>
+        </nav>
+      </div>
 
-          <!-- Logado: Nome e botão Sair ao hover -->
-          <div *ngIf="authService.currentUser" class="relative group">
-            <button type="button"
-              class="flex items-center gap-2 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 py-1.5 px-3 rounded-lg transition-colors">
-              <ng-icon name="lucideUser" size="14" class="text-neutral-500" aria-hidden="true" />
-              <span>{{ authService.currentUser.name || authService.currentUser.email }}</span>
-              <ng-icon name="lucideChevronDown" size="13" class="text-neutral-500" aria-hidden="true" />
-            </button>
+      <!-- Canto direito: Usuário / Login / Dropdown de conta -->
+      <div class="flex items-center shrink-0">
+        <!-- Não logado -->
+        <a
+          *ngIf="!authService.currentUser"
+          routerLink="/login"
+          class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-900 border border-neutral-300 hover:border-neutral-900 px-3 sm:px-3.5 py-1.5 rounded-lg t-press"
+        >
+          <ng-icon name="lucideLogIn" size="14" aria-hidden="true" />
+          <span>Entrar</span>
+        </a>
 
-            <!-- Dropdown exibido ao hover -->
-            <div class="hidden group-hover:block absolute right-0 top-full pt-1.5 z-50">
-              <div class="bg-white border border-neutral-200 rounded-lg shadow-sm p-1 min-w-[130px]">
-                <button type="button" (click)="logout()"
-                  class="w-full text-left px-3 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-md transition-colors font-medium flex items-center gap-1.5">
-                  <ng-icon name="lucideLogOut" size="14" aria-hidden="true" />
-                  <span>Sair</span>
-                </button>
+        <!-- Logado: Menu dropdown acessível por clique/toque -->
+        <div *ngIf="authService.currentUser" #userMenuRef class="relative">
+          <button
+            type="button"
+            (click)="toggleUserMenu()"
+            [attr.aria-expanded]="userMenuOpen()"
+            aria-haspopup="menu"
+            class="flex items-center gap-1.5 sm:gap-2 text-xs font-medium text-neutral-800 bg-neutral-100 hover:bg-neutral-200 py-1.5 px-2.5 sm:px-3 rounded-lg t-press"
+          >
+            <ng-icon name="lucideUser" size="14" class="text-neutral-500 shrink-0" aria-hidden="true" />
+            <span class="max-w-[105px] sm:max-w-[180px] truncate">
+              {{ authService.currentUser.name || authService.currentUser.email }}
+            </span>
+            <ng-icon
+              name="lucideChevronDown"
+              size="13"
+              class="text-neutral-500 shrink-0 transition-transform duration-150"
+              [class.rotate-180]="userMenuOpen()"
+              aria-hidden="true"
+            />
+          </button>
+
+          <!-- Dropdown com transição origin-aware (transitions.dev Menu dropdown) -->
+          <div
+            role="menu"
+            class="t-dropdown-surface absolute right-0 top-full pt-1.5 z-50"
+            [class.is-open]="userMenuOpen()"
+          >
+            <div class="bg-white border border-neutral-200 rounded-xl shadow-lg ring-1 ring-black/5 p-1 min-w-[150px]">
+              <div class="px-3 py-1.5 border-b border-neutral-100 mb-1">
+                <p class="text-[11px] text-neutral-400 truncate">
+                  {{ authService.currentUser.email }}
+                </p>
               </div>
+              <button
+                type="button"
+                role="menuitem"
+                (click)="logout()"
+                class="w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium flex items-center gap-1.5"
+              >
+                <ng-icon name="lucideLogOut" size="14" aria-hidden="true" />
+                <span>Sair</span>
+              </button>
             </div>
           </div>
         </div>
       </div>
+    </div>
+
+    <!-- Menu de navegação mobile com Panel reveal suave -->
+    <div
+      id="mobile-primary-nav"
+      class="md:hidden t-panel-collapse border-neutral-200 bg-white"
+      [class.is-open]="mobileMenuOpen()"
+      [class.border-t]="mobileMenuOpen()"
+    >
+      <nav aria-label="Navegação mobile" class="t-panel-collapse-inner px-3 py-2 space-y-1 text-sm font-medium">
+        <a
+          routerLink="/upload"
+          routerLinkActive="bg-neutral-900 text-white font-semibold"
+          (click)="closeMobileMenu()"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+        >
+          <ng-icon name="lucideUpload" size="16" aria-hidden="true" />
+          <span>Upload</span>
+        </a>
+        <a
+          routerLink="/models"
+          routerLinkActive="bg-neutral-900 text-white font-semibold"
+          (click)="closeMobileMenu()"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+        >
+          <ng-icon name="lucideCpu" size="16" aria-hidden="true" />
+          <span>Modelos IA</span>
+        </a>
+        <a
+          routerLink="/gallery"
+          routerLinkActive="bg-neutral-900 text-white font-semibold"
+          (click)="closeMobileMenu()"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+        >
+          <ng-icon name="lucideImages" size="16" aria-hidden="true" />
+          <span>Galeria</span>
+        </a>
+        <a
+          routerLink="/projects"
+          routerLinkActive="bg-neutral-900 text-white font-semibold"
+          (click)="closeMobileMenu()"
+          class="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 transition-colors"
+        >
+          <ng-icon name="lucideFolderKanban" size="16" aria-hidden="true" />
+          <span>Projetos</span>
+        </a>
+      </nav>
+    </div>
   </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8 overflow-x-clip">
+    <div [tAnimateOnChange]="routeKey()" [tAnimateClass]="routeTransitionClass()">
       <router-outlet></router-outlet>
-    </main>
+    </div>
+  </main>
 
-    <footer class="py-6 border-t border-neutral-200 text-center text-xs text-neutral-400">
-      PixPro
-    </footer>
+  <footer class="py-5 sm:py-6 border-t border-neutral-200 text-center text-xs text-neutral-400">
+    PixPro
+  </footer>
 </div>

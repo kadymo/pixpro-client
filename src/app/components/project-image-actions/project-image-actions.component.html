@@ -1,21 +1,23 @@
 <section
   aria-label="Organizar imagens selecionadas"
   [attr.aria-busy]="busy()"
-  class="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-4"
+  class="t-panel-reveal space-y-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3.5 sm:p-4"
 >
   <p class="text-sm font-semibold text-neutral-900">
-    {{ images.length }}
+    <span [tAnimateOnChange]="images.length" tAnimateClass="t-number-pop">
+      {{ images.length }}
+    </span>
     {{ images.length === 1 ? 'imagem selecionada' : 'imagens selecionadas' }}
   </p>
 
   @if (loading()) {
-    <p role="status" class="text-sm text-neutral-600">
+    <p role="status" class="t-panel-reveal text-sm text-neutral-600">
       Carregando projetos...
     </p>
   }
 
   @if (loadError(); as message) {
-    <div class="text-sm text-red-700">
+    <div class="t-panel-reveal t-error-shake text-sm text-red-700">
       <p role="alert">{{ message }}</p>
       <button
         type="button"
@@ -34,8 +36,8 @@
     </p>
   }
 
-  <div class="flex flex-wrap items-end gap-3">
-    <label class="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+  <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end gap-2.5 sm:gap-3">
+    <label class="flex min-w-0 w-full sm:flex-1 sm:basis-48 flex-col gap-1">
       <span class="text-sm font-medium text-neutral-700">
         Projeto de destino
       </span>
@@ -44,7 +46,7 @@
         [value]="destination()"
         (change)="setDestination($event)"
         [disabled]="busy() || loading() || !!loadError()"
-        class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm"
+        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
       >
         <option value="">Selecione um projeto</option>
 
@@ -56,33 +58,35 @@
       </select>
     </label>
 
-    <button
-      type="button"
-      (click)="move()"
-      [disabled]="busy() || loading() || !!loadError() || !destination()"
-      class="rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-    >
-      Mover para projeto
-    </button>
+    <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 w-full sm:w-auto">
+      <button
+        type="button"
+        (click)="move()"
+        [disabled]="busy() || loading() || !!loadError() || !destination()"
+        class="w-full sm:w-auto rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
+      >
+        Mover para projeto
+      </button>
 
-    <button
-      type="button"
-      (click)="unassign()"
-      [disabled]="busy()"
-      class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
-    >
-      Tirar do projeto
-    </button>
+      <button
+        type="button"
+        (click)="unassign()"
+        [disabled]="busy()"
+        class="w-full sm:w-auto rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-100 disabled:opacity-50 t-press"
+      >
+        Tirar do projeto
+      </button>
+    </div>
   </div>
 
   @if (busy()) {
-    <p role="status" class="text-sm text-neutral-600">
+    <p role="status" class="t-panel-reveal text-sm text-neutral-600">
       Aplicando alterações...
     </p>
   }
 
   @if (error(); as message) {
-    <p role="alert" class="text-sm text-red-700">
+    <p role="alert" class="t-panel-reveal t-error-shake text-sm text-red-700">
       {{ message }}
     </p>
   }
