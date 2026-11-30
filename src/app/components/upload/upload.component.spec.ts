@@ -3,8 +3,8 @@ import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of } from 'rxjs';
 import { User } from '../../models/auth.model';
 import { ImageStatus, ImageSummary } from '../../models/image.model';
-import { AuthService } from '../../services/auth.service';
-import { ImageService } from '../../services/image.service';
+import { AuthService } from '../../services/auth/auth.service';
+import { ImageService } from '../../services/image/image.service';
 import { UploadComponent } from './upload.component';
 
 describe('UploadComponent', () => {

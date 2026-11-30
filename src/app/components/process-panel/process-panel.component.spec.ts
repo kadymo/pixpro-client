@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { AiModel, JobAcceptedResponse } from '../../api/generated/openapi.types';
 import { ImageSummary } from '../../models/image.model';
-import { JobsService } from '../../services/jobs.service';
+import { JobsService } from '../../services/processing/jobs.service';
 import { ModelsService } from '../../services/models.service';
 import { ProcessPanelComponent } from './process-panel.component';
 

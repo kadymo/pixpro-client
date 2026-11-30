@@ -6,9 +6,9 @@ import {
 } from 'rxjs';
 import {
   BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TagCount, TERMINAL_IMAGE_STATUSES, UploadEvent,
-} from '../models/image.model';
-import { baseURL } from '../utils';
-import { AuthService } from './auth.service';
+} from '../../models/image.model';
+import { baseURL } from '../../utils';
+import { AuthService } from '../auth/auth.service';
 
 @Injectable({ providedIn: 'root' })
 export class ImageService {
@@ -82,11 +82,33 @@ export class ImageService {
       );
   }
 
-  getAllImages(page = 1, limit = 20, status?: ImageStatus, tag?: string): Observable<ImageResponse> {
-    let params = new HttpParams().set('page', page).set('limit', limit);
-    if (status) params = params.set('status', status);
-    if (tag) params = params.set('tag', tag);
-    return this.http.get<ImageResponse>(this.apiUrl, { headers: this.authHeaders(), params });
+  getAllImages(
+    page = 1,
+    limit = 20,
+    status?: ImageStatus,
+    projectId?: string,
+    tag?: string,
+  ): Observable<ImageResponse> {
+    let params = new HttpParams()
+      .set('page', page)
+      .set('limit', limit);
+
+    if (status) {
+      params = params.set('status', status);
+    }
+
+    if (projectId) {
+      params = params.set('projectId', projectId);
+    }
+
+    if (tag) {
+      params = params.set('tag', tag);
+    }
+
+    return this.http.get<ImageResponse>(this.apiUrl, {
+      headers: this.authHeaders(),
+      params,
+    });
   }
 
   listTags(): Observable<TagCount[]> {
