@@ -40,7 +40,7 @@ describe('ImageService', () => {
 
     const request = http.expectOne(`${api}/batch`);
     expect(request.request.method).toBe('POST');
-    expect(request.request.headers.get('Authorization')).toBe('******');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
     const formData = request.request.body as FormData;
     expect((formData.getAll('files') as File[]).map((file) => file.name))
       .toEqual(files.map((file) => file.name));
@@ -87,14 +87,44 @@ describe('ImageService', () => {
   }));
 
   it('usa a lista paginada com o filtro e o token', () => {
-    service.getAllImages(2, 20, 'QUEUED').subscribe();
+    service.getAllImages(2, 20, 'QUEUED', 'família').subscribe();
     const request = http.expectOne((request) => request.url === api);
     expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
     expect(request.request.params.get('page')).toBe('2');
     expect(request.request.params.get('limit')).toBe('20');
     expect(request.request.params.get('status')).toBe('QUEUED');
+    expect(request.request.params.get('tag')).toBe('família');
     request.flush({ items: [], meta: { page: 2, limit: 20, total: 0, totalPages: 0, hasNext: false, hasPrev: true } });
   });
+
+  it('consulta sugestões e envia a substituição das etiquetas com autenticação', () => {
+    service.listTags().subscribe();
+    const list = http.expectOne('/api/tags');
+    expect(list.request.method).toBe('GET');
+    expect(list.request.headers.get('Authorization')).toBe('Bearer test-token');
+    list.flush([{ tag: 'viagem', imageCount: 1 }]);
+
+    service.replaceTags('photo', []).subscribe();
+    const replace = http.expectOne('/api/images/photo/tags');
+    expect(replace.request.method).toBe('PUT');
+    expect(replace.request.body).toEqual({ tags: [] });
+    replace.flush({ tags: [] });
+  });
+
+  it('aguarda o modelo de leitura receber toda a lista de etiquetas', fakeAsync(() => {
+    const projected = jasmine.createSpy('projected');
+    service.waitForTags('photo', ['viagem']).subscribe(projected);
+    tick(0);
+    http.expectOne('/api/images/photo/summary').flush({ ...image, tags: [] });
+    expect(projected).not.toHaveBeenCalled();
+
+    tick(750);
+    const updated = { ...image, tags: ['viagem'] };
+    http.expectOne('/api/images/photo/summary').flush(updated);
+    tick(750);
+    http.expectNone('/api/images/photo/summary');
+    expect(projected).toHaveBeenCalledOnceWith(updated);
+  }));
 
   it('baixa a miniatura local com Bearer e libera a URL temporária', () => {
     const create = spyOn(URL, 'createObjectURL').and.returnValue('blob:miniatura');

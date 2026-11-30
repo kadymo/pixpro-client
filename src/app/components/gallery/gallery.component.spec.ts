@@ -53,8 +53,11 @@ describe('GalleryComponent', () => {
 
   beforeEach(() => {
     session = new BehaviorSubject<User | null>(user);
-    service = jasmine.createSpyObj<ImageService>('ImageService', ['getAllImages', 'imageSource']);
+    service = jasmine.createSpyObj<ImageService>('ImageService', [
+      'getAllImages', 'imageSource', 'listTags', 'replaceTags', 'waitForTags',
+    ]);
     service.imageSource.and.returnValue(of(null));
+    service.listTags.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [GalleryComponent],
       providers: [
@@ -108,14 +111,40 @@ describe('GalleryComponent', () => {
     fixture.componentInstance.setStatus('QUEUED');
     expect(oldPage.observed).toBeFalse();
     tick(0);
-    expect(service.getAllImages).toHaveBeenCalledWith(1, 20, 'QUEUED');
+    expect(service.getAllImages).toHaveBeenCalledWith(1, 20, 'QUEUED', undefined);
 
     fixture.componentInstance.loadImages(2);
     tick(0);
     fixture.detectChanges();
-    expect(service.getAllImages).toHaveBeenCalledWith(2, 20, 'QUEUED');
+    expect(service.getAllImages).toHaveBeenCalledWith(2, 20, 'QUEUED', undefined);
     const root = fixture.nativeElement as HTMLElement;
     expect(root.textContent?.replace(/\s+/g, ' ')).toContain('Página 2 de 2');
+    fixture.destroy();
+  }));
+
+  it('carrega sugestões, salva a lista normalizada e filtra a galeria no servidor', fakeAsync(() => {
+    const page = pageWith('COMPLETED');
+    const image = page.items[0];
+    service.getAllImages.and.returnValue(of(page));
+    service.listTags.and.returnValue(of([{ tag: 'viagem', imageCount: 1 }]));
+    service.replaceTags.and.returnValue(of({ tags: ['viagem'] }));
+    service.waitForTags.and.returnValue(of({ ...image, tags: ['viagem'] }));
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+    tick(0);
+    fixture.detectChanges();
+    component.openImage(image);
+    component.tagInput.set(' ViAGEM ');
+    component.saveTags();
+    expect(service.replaceTags).toHaveBeenCalledWith(image.id, ['viagem']);
+    expect(service.waitForTags).toHaveBeenCalledWith(image.id, ['viagem']);
+    expect(component.tagMessage()).toBe('Etiquetas salvas.');
+    expect(component.tagOptions()).toContain({ value: 'viagem', label: 'viagem (1)' });
+
+    component.setTag('viagem');
+    tick(0);
+    expect(service.getAllImages).toHaveBeenCalledWith(1, 20, undefined, 'viagem');
     fixture.destroy();
   }));
 

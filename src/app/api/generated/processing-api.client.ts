@@ -14,10 +14,6 @@ import {
   providedIn: 'root',
 })
 export class ProcessingApiClient {
-  /**
-   * Default relative base URL so requests use the same-origin /api proxy
-   * (Nginx in production, proxy.conf.json in dev; can be overridden via setBaseUrl for Prism on :4010).
-   */
   private baseUrl = '';
 
   constructor(private readonly http: HttpClient) {}

@@ -17,11 +17,15 @@ import {
   Subject,
   catchError,
   exhaustMap,
+  finalize,
   map,
   of,
+  skip,
   startWith,
   switchMap,
+  takeUntil,
   takeWhile,
+  tap,
   timeout,
   timer,
 } from 'rxjs';
@@ -31,6 +35,7 @@ import {
   ImageResponse,
   ImageStatus,
   ImageSummary,
+  TagCount,
   TERMINAL_IMAGE_STATUSES,
 } from '../../models/image.model';
 import { AuthService } from '../../services/auth.service';
@@ -105,11 +110,31 @@ export class GalleryComponent {
     preserveExisting: boolean;
   }>();
   private requestedPage = 1;
+  private readonly tagRefreshes = new Subject<void>();
+  private pendingTags: { imageId: string; tags: string[] } | null = null;
 
   readonly images = signal<ImageSummary[]>([]);
   readonly loading = signal(false);
   readonly meta = signal<ImageResponse['meta'] | null>(null);
   readonly status = signal<ImageStatus | undefined>(undefined);
+  readonly tag = signal<string | undefined>(undefined);
+  readonly tagCatalog = signal<TagCount[]>([]);
+  readonly tagOptions = computed<ReadonlyArray<SelectOption<string>>>(() => {
+    const catalog = this.tagCatalog();
+    const activeTag = this.tag();
+    return [
+      { value: '', label: 'Todas as etiquetas' },
+      ...catalog.map(({ tag, imageCount }) => ({ value: tag, label: `${tag} (${imageCount})` })),
+      ...(activeTag && !catalog.some(({ tag }) => tag === activeTag)
+        ? [{ value: activeTag, label: activeTag }]
+        : []),
+    ];
+  });
+  readonly draftTags = signal<string[]>([]);
+  readonly tagInput = signal('');
+  readonly tagError = signal<string | null>(null);
+  readonly tagMessage = signal<string | null>(null);
+  readonly savingTags = signal(false);
   readonly statuses = Object.keys(IMAGE_STATUS_LABELS) as ImageStatus[];
   readonly statusLabels = IMAGE_STATUS_LABELS;
   readonly statusOptions: ReadonlyArray<SelectOption<string>> = [
@@ -150,7 +175,10 @@ export class GalleryComponent {
         switchMap((user) => {
           this.requestedPage = 1;
           this.status.set(undefined);
+          this.tag.set(undefined);
           this.search.set('');
+          this.pendingTags = null;
+          this.tagMessage.set(null);
           this.clearPage();
           this.loginMessage.set(
             user?.token ? null : 'Entre para ver suas imagens.',
@@ -182,7 +210,11 @@ export class GalleryComponent {
           return;
         }
 
-        const { items, meta } = result.response;
+        const { meta } = result.response;
+        const items = result.response.items.map((image) => {
+          const pending = this.pendingTags;
+          return pending?.imageId === image.id ? { ...image, tags: pending.tags } : image;
+        });
         const lastPage = Math.max(meta.totalPages, 1);
         if (meta.page > lastPage) {
           this.loadImages(lastPage);
@@ -200,6 +232,24 @@ export class GalleryComponent {
           return updated ?? selected;
         });
       });
+
+    this.auth.currentUser$
+      .pipe(
+        switchMap((user) => {
+          this.tagCatalog.set([]);
+          return user?.token
+            ? this.tagRefreshes.pipe(
+                startWith(undefined),
+                switchMap(() => this.imageService.listTags().pipe(
+                  timeout({ first: 8000 }),
+                  catchError(() => EMPTY),
+                )),
+              )
+            : EMPTY;
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((tags) => this.tagCatalog.set(tags));
   }
 
   private watchPage(page: number, preserveExisting = false) {
@@ -208,10 +258,11 @@ export class GalleryComponent {
       this.loading.set(true);
     }
     const status = this.status();
+    const tag = this.tag();
 
     return timer(0, 2000).pipe(
       exhaustMap(() =>
-        this.imageService.getAllImages(page, this.pageSize, status).pipe(
+        this.imageService.getAllImages(page, this.pageSize, status, tag).pipe(
           timeout({ first: 8000 }),
           map((response) => ({ kind: 'loaded', response }) as const),
           catchError((error: unknown) => {
@@ -262,12 +313,92 @@ export class GalleryComponent {
     this.loadImages(1);
   }
 
+  setTag(value: string): void {
+    this.tag.set(value || undefined);
+    this.loadImages(1);
+  }
+
+  addTag(): boolean {
+    const tag = this.tagInput().trim().toLowerCase();
+    const draft = this.draftTags();
+    if (!tag || [...tag].length > 30) {
+      this.tagError.set('A etiqueta deve ter de 1 a 30 caracteres.');
+      return false;
+    }
+    if (draft.includes(tag)) {
+      this.tagError.set('Essa etiqueta já foi adicionada.');
+      return false;
+    }
+    if (draft.length >= 20) {
+      this.tagError.set('Cada imagem pode ter até 20 etiquetas.');
+      return false;
+    }
+    this.draftTags.set([...draft, tag]);
+    this.tagInput.set('');
+    this.tagError.set(null);
+    return true;
+  }
+
+  removeTag(tag: string): void {
+    this.draftTags.update((tags) => tags.filter((current) => current !== tag));
+    this.tagError.set(null);
+  }
+
+  saveTags(): void {
+    const image = this.selectedImage();
+    if (!image || this.savingTags()) return;
+    if (this.tagInput().trim() && !this.addTag()) return;
+
+    this.tagError.set(null);
+    this.tagMessage.set(null);
+    this.savingTags.set(true);
+
+    this.imageService.replaceTags(image.id, this.draftTags())
+      .pipe(
+        timeout({ first: 8000 }),
+        tap(({ tags }) => {
+          this.pendingTags = { imageId: image.id, tags };
+          this.images.update((items) =>
+            items.map((item) => item.id === image.id ? { ...item, tags } : item),
+          );
+          this.selectedImage.update((item) =>
+            item?.id === image.id ? { ...item, tags } : item,
+          );
+          if (this.selectedImage()?.id === image.id) this.draftTags.set(tags);
+          this.tagRefreshes.next();
+        }),
+        switchMap(({ tags }) => this.imageService.waitForTags(image.id, tags).pipe(
+          map(() => true),
+          catchError(() => of(false)),
+        )),
+        takeUntil(this.auth.currentUser$.pipe(skip(1))),
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.pendingTags = null;
+          this.savingTags.set(false);
+        }),
+      )
+      .subscribe({
+        next: (projected) => {
+          this.tagMessage.set(projected
+            ? 'Etiquetas salvas.'
+            : 'Etiquetas salvas. A galeria ainda está sincronizando.');
+          this.pageRequests.next({ page: this.requestedPage, preserveExisting: true });
+        },
+        error: () => this.tagError.set('Não foi possível salvar as etiquetas. Tente novamente.'),
+      });
+  }
+
   setSearch(event: Event): void {
     this.search.set((event.target as HTMLInputElement).value);
   }
 
   openImage(image: ImageSummary): void {
     this.selectedImage.set(image);
+    this.draftTags.set([...(image.tags ?? [])]);
+    this.tagInput.set('');
+    this.tagError.set(null);
+    this.tagRefreshes.next();
     this.previewTab.set(image.resultUrl ? 'result' : 'original');
     this.previewDialog()?.nativeElement.showModal();
   }

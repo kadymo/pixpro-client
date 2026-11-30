@@ -1,11 +1,11 @@
 import { HttpClient, HttpErrorResponse, HttpEvent, HttpEventType, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import {
-  EMPTY, Observable, catchError, distinctUntilChanged, exhaustMap, map, of,
-  switchMap, takeUntil, takeWhile, throwError, timeout, timer,
+  EMPTY, Observable, catchError, distinctUntilChanged, exhaustMap, filter, map, of,
+  switchMap, take, takeUntil, takeWhile, throwError, timeout, timer,
 } from 'rxjs';
 import {
-  BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TERMINAL_IMAGE_STATUSES, UploadEvent,
+  BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TagCount, TERMINAL_IMAGE_STATUSES, UploadEvent,
 } from '../models/image.model';
 import { baseURL } from '../utils';
 import { AuthService } from './auth.service';
@@ -82,10 +82,40 @@ export class ImageService {
       );
   }
 
-  getAllImages(page = 1, limit = 20, status?: ImageStatus): Observable<ImageResponse> {
+  getAllImages(page = 1, limit = 20, status?: ImageStatus, tag?: string): Observable<ImageResponse> {
     let params = new HttpParams().set('page', page).set('limit', limit);
     if (status) params = params.set('status', status);
+    if (tag) params = params.set('tag', tag);
     return this.http.get<ImageResponse>(this.apiUrl, { headers: this.authHeaders(), params });
+  }
+
+  listTags(): Observable<TagCount[]> {
+    return this.http.get<TagCount[]>(baseURL('tags'), { headers: this.authHeaders() });
+  }
+
+  replaceTags(id: string, tags: string[]): Observable<{ tags: string[] }> {
+    return this.http.put<{ tags: string[] }>(
+      `${this.apiUrl}/${encodeURIComponent(id)}/tags`,
+      { tags },
+      { headers: this.authHeaders() },
+    );
+  }
+
+  waitForTags(id: string, tags: readonly string[]): Observable<ImageSummary> {
+    return timer(0, 750).pipe(
+      exhaustMap(() => this.getImageSummary(id).pipe(
+        timeout({ first: 3500 }),
+        catchError((error: unknown) =>
+          error instanceof HttpErrorResponse && [401, 403].includes(error.status)
+            ? throwError(() => error)
+            : EMPTY,
+        ),
+      )),
+      filter((image) => image.tags?.length === tags.length &&
+        tags.every((tag, index) => image.tags?.[index] === tag)),
+      timeout({ first: 12_000 }),
+      take(1),
+    );
   }
 
   getImageSummary(id: string): Observable<ImageSummary> {

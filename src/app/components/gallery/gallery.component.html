@@ -35,6 +35,16 @@
         />
       </div>
 
+      <div class="flex min-w-[215px] flex-col gap-1.5">
+        <label for="gallery-tag-filter" class="text-sm font-medium text-neutral-700">Etiqueta</label>
+        <app-select
+          controlId="gallery-tag-filter"
+          [options]="tagOptions()"
+          [value]="tag() ?? ''"
+          (valueChange)="setTag($event)"
+        />
+      </div>
+
       <div role="group" aria-label="Modo de visualização"
         class="inline-flex rounded-lg border border-neutral-200 bg-white p-1">
         <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" [class.bg-neutral-100]="viewMode() === 'grid'"
@@ -51,6 +61,10 @@
         </button>
       </div>
     </div>
+
+    @if (!selectedImage() && tagMessage(); as message) {
+    <p role="status" class="text-sm text-neutral-700">{{ message }}</p>
+    }
 
     @if (error() && meta()) {
     <p role="status" class="text-sm text-amber-800">{{ error() }}</p>
@@ -253,6 +267,52 @@
       @if (selectedImage(); as image) {
       @let original = image.url | imageSource | async;
       @let processed = (image.resultUrl || '') | imageSource | async;
+
+      <form (submit)="$event.preventDefault(); saveTags()"
+        class="space-y-3 border-b border-neutral-200 bg-neutral-50 px-4 py-3" aria-label="Etiquetas da imagem">
+        <ul class="flex flex-wrap items-center gap-1.5" aria-label="Etiquetas selecionadas">
+          @for (tag of draftTags(); track tag) {
+          <li class="inline-flex max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-white px-2 py-0.5 text-xs font-medium text-neutral-800">
+            <span class="break-all">{{ tag }}</span>
+            <button type="button" (click)="removeTag(tag)" [disabled]="savingTags()"
+              [attr.aria-label]="'Remover etiqueta ' + tag"
+              class="rounded-full p-1 hover:bg-neutral-100 disabled:opacity-50">
+              <ng-icon name="lucideX" size="12" aria-hidden="true" />
+            </button>
+          </li>
+          }
+        </ul>
+        <label for="gallery-tag-input" class="block text-xs font-semibold text-neutral-800">
+          Etiquetas ({{ draftTags().length }}/20)
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <input id="gallery-tag-input" type="text" list="gallery-tag-suggestions"
+            placeholder="Digite ou selecione uma etiqueta" [value]="tagInput()" [disabled]="savingTags()"
+            (input)="tagInput.set($any($event.target).value); tagError.set(null)"
+            (keydown.enter)="$event.preventDefault(); addTag()"
+            class="min-w-52 flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10" />
+          <datalist id="gallery-tag-suggestions">
+            @for (entry of tagCatalog(); track entry.tag) {
+              @if (!draftTags().includes(entry.tag)) {
+              <option [value]="entry.tag"></option>
+              }
+            }
+          </datalist>
+          <button type="button" (click)="addTag()" [disabled]="savingTags() || !tagInput().trim()"
+            class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-50">
+            Adicionar
+          </button>
+          <button type="submit" [disabled]="savingTags()"
+            class="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50">
+            {{ savingTags() ? 'Salvando…' : 'Salvar etiquetas' }}
+          </button>
+        </div>
+        @if (tagError(); as message) {
+        <p role="alert" class="text-xs text-red-700">{{ message }}</p>
+        } @else if (tagMessage()) {
+        <p role="status" class="text-xs text-neutral-700">{{ tagMessage() }}</p>
+        }
+      </form>
 
       <!-- Abas de Alternância Rápida: Resultado IA vs Original -->
       @if (image.resultUrl) {
