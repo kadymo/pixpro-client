@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ModelsComponent } from './models.component';
 import { AiModel, ModelsService } from '../../services/models.service';
-import { AuthService } from '../../services/auth.service';
+import { AuthService } from '../../services/auth/auth.service';
 
 describe('ModelsComponent (US-2.1 / T-2.1.5)', () => {
   let component: ModelsComponent;

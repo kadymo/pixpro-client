@@ -25,17 +25,6 @@ import {
   timeout,
   timer,
 } from 'rxjs';
-import { JobAcceptedResponse } from '../../api/generated/openapi.types';
-import {
-  IMAGE_STATUS_LABELS,
-  ImageResponse,
-  ImageStatus,
-  ImageSummary,
-  TERMINAL_IMAGE_STATUSES,
-} from '../../models/image.model';
-import { AuthService } from '../../services/auth.service';
-import { ImageSourcePipe } from '../../services/image-source.pipe';
-import { ImageService } from '../../services/image.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronLeft,
@@ -51,14 +40,33 @@ import {
   lucideSparkles,
   lucideX,
 } from '@ng-icons/lucide';
-import { CustomSelectComponent, type SelectOption } from '../custom-select/custom-select.component';
+import { JobAcceptedResponse } from '../../api/generated/openapi.types';
+import {
+  IMAGE_STATUS_LABELS,
+  ImageResponse,
+  ImageStatus,
+  ImageSummary,
+} from '../../models/image.model';
+import { AuthService } from '../../services/auth/auth.service';
+import { ImageSourcePipe } from '../../services/image/image-source.pipe';
+import { ImageService } from '../../services/image/image.service';
+import {
+  CustomSelectComponent,
+  type SelectOption,
+} from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
+import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
+import {
+  ProjectImageActionsComponent,
+  type ProjectImagesChanged,
+} from '../project-image-actions/project-image-actions.component';
 
 type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
 
-const MAX_BATCH_SELECTION = 10;
+const MAX_PROCESSING_SELECTION = 10;
+const MAX_PROJECT_SELECTION = 100;
 
 @Component({
   selector: 'app-gallery',
@@ -73,6 +81,8 @@ const MAX_BATCH_SELECTION = 10;
     CustomSelectComponent,
     StatusBadgeComponent,
     ProcessPanelComponent,
+    ProjectSidebarComponent,
+    ProjectImageActionsComponent,
   ],
   viewProviders: [
     provideIcons({
@@ -97,77 +107,116 @@ export class GalleryComponent {
   private readonly imageService = inject(ImageService);
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+
   private readonly previewDialog =
     viewChild<ElementRef<HTMLDialogElement>>('previewDialog');
+
+  private readonly projectSidebar =
+    viewChild(ProjectSidebarComponent);
+
   private readonly pageSize = 20;
+
   private readonly pageRequests = new Subject<{
     page: number;
     preserveExisting: boolean;
   }>();
+
   private requestedPage = 1;
 
   readonly images = signal<ImageSummary[]>([]);
   readonly loading = signal(false);
   readonly meta = signal<ImageResponse['meta'] | null>(null);
   readonly status = signal<ImageStatus | undefined>(undefined);
+  readonly projectId = signal<string | undefined>(undefined);
+
   readonly statuses = Object.keys(IMAGE_STATUS_LABELS) as ImageStatus[];
   readonly statusLabels = IMAGE_STATUS_LABELS;
+
   readonly statusOptions: ReadonlyArray<SelectOption<string>> = [
     { value: '', label: 'Todos os status' },
-    ...this.statuses.map((opt) => ({ value: opt, label: this.statusLabels[opt] })),
+    ...this.statuses.map((status) => ({
+      value: status,
+      label: this.statusLabels[status],
+    })),
   ];
+
   readonly viewMode = signal<ViewMode>('grid');
   readonly search = signal('');
   readonly error = signal<string | null>(null);
   readonly loginMessage = signal<string | null>(null);
+
+  // Imagem aberta no modal de prévia.
   readonly selectedImage = signal<ImageSummary | null>(null);
   readonly previewTab = signal<PreviewTab>('result');
+
+  // Imagens encaminhadas ao painel de processamento.
   readonly processTargetImages = signal<ImageSummary[] | null>(null);
+
   readonly brokenThumbnails = signal(new Map<string, string>());
+
+  // Seleção para mover ou retirar imagens de projetos.
+  readonly selectedProjectImages = signal<ImageSummary[]>([]);
+  readonly organizationMessage = signal<string | null>(null);
+  readonly projectSelectionError = signal<string | null>(null);
+
+  // Seleção para processamento por IA.
+  readonly maxProcessingSelection = MAX_PROCESSING_SELECTION;
+  readonly selectedProcessingIds =
+    signal<ReadonlySet<string>>(new Set());
+
+  readonly batchSummary = signal<string | null>(null);
+
+  readonly selectedProcessingImages = computed(() => {
+    const ids = this.selectedProcessingIds();
+
+    return this.images().filter((image) => ids.has(image.id));
+  });
+
+  readonly processingSelectionLimitReached = computed(
+    () =>
+      this.selectedProcessingImages().length >=
+      this.maxProcessingSelection,
+  );
 
   readonly filteredImages = computed(() => {
     const query = this.search().trim().toLowerCase();
+
     return this.images().filter((image) =>
       image.originalFilename.toLowerCase().includes(query),
     );
   });
-
-  readonly maxSelection = MAX_BATCH_SELECTION;
-  readonly selectedIds = signal<ReadonlySet<string>>(new Set());
-  readonly batchSummary = signal<string | null>(null);
-
-  readonly selectedImages = computed(() => {
-    const ids = this.selectedIds();
-    return this.images().filter((image) => ids.has(image.id));
-  });
-  readonly selectionLimitReached = computed(
-    () => this.selectedImages().length >= this.maxSelection,
-  );
 
   constructor() {
     this.auth.currentUser$
       .pipe(
         switchMap((user) => {
           this.requestedPage = 1;
+          this.projectId.set(undefined);
           this.status.set(undefined);
           this.search.set('');
           this.clearPage();
+
           this.loginMessage.set(
             user?.token ? null : 'Entre para ver suas imagens.',
           );
+
           return user?.token
             ? this.pageRequests.pipe(
-                startWith({ page: 1, preserveExisting: false }),
-                switchMap(({ page, preserveExisting }) =>
-                  this.watchPage(page, preserveExisting),
-                ),
-              )
+              startWith({
+                page: 1,
+                preserveExisting: false,
+              }),
+              switchMap(({ page, preserveExisting }) =>
+                this.watchPage(page, preserveExisting),
+              ),
+            )
             : EMPTY;
         }),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
         this.loading.set(false);
+
         if (result.kind === 'expired') {
           this.clearPage();
           this.loginMessage.set(
@@ -175,6 +224,7 @@ export class GalleryComponent {
           );
           return;
         }
+
         if (result.kind === 'error') {
           this.error.set(
             'Não foi possível atualizar suas imagens. Tentando novamente…',
@@ -184,19 +234,39 @@ export class GalleryComponent {
 
         const { items, meta } = result.response;
         const lastPage = Math.max(meta.totalPages, 1);
+
         if (meta.page > lastPage) {
           this.loadImages(lastPage);
           return;
         }
+
         this.error.set(null);
         this.images.set(items);
         this.meta.set(meta);
+
+        // Mantém atualizada a seleção usada pelas ações de projetos.
+        this.selectedProjectImages.update((selected) => {
+          const selectedProjectIds = new Set(
+            selected.map((image) => image.id),
+          );
+
+          return items.filter((image) =>
+            selectedProjectIds.has(image.id),
+          );
+        });
+
+        // Mantém atualizada a imagem aberta na prévia.
         this.selectedImage.update((selected) => {
           if (!selected) return null;
-          const updated = items.find((image) => image.id === selected.id);
-          if (updated && updated.resultUrl && !selected.resultUrl) {
+
+          const updated = items.find(
+            (image) => image.id === selected.id,
+          );
+
+          if (updated?.resultUrl && !selected.resultUrl) {
             this.previewTab.set('result');
           }
+
           return updated ?? selected;
         });
       });
@@ -207,79 +277,113 @@ export class GalleryComponent {
       this.clearPage();
       this.loading.set(true);
     }
+
     const status = this.status();
+    const projectId = this.projectId();
 
     return timer(0, 2000).pipe(
       exhaustMap(() =>
-        this.imageService.getAllImages(page, this.pageSize, status).pipe(
-          timeout({ first: 8000 }),
-          map((response) => ({ kind: 'loaded', response }) as const),
-          catchError((error: unknown) => {
-            const expired =
-              error instanceof HttpErrorResponse &&
-              [401, 403].includes(error.status);
-            return of(
-              expired
-                ? ({ kind: 'expired' } as const)
-                : ({ kind: 'error' } as const),
-            );
-          }),
-        ),
+        this.imageService
+          .getAllImages(
+            page,
+            this.pageSize,
+            status,
+            projectId,
+          )
+          .pipe(
+            timeout({ first: 8000 }),
+            map((response) => ({
+              kind: 'loaded',
+              response,
+            }) as const),
+            catchError((error: unknown) => {
+              const expired =
+                error instanceof HttpErrorResponse &&
+                [401, 403].includes(error.status);
+
+              return of(
+                expired
+                  ? ({ kind: 'expired' } as const)
+                  : ({ kind: 'error' } as const),
+              );
+            }),
+          ),
       ),
       takeWhile(
-        (result) =>
-          result.kind !== 'expired' &&
-          !(
-            result.kind === 'loaded' &&
-            result.response.items.length > 0 &&
-            result.response.items.every((item) =>
-              TERMINAL_IMAGE_STATUSES.includes(item.status),
-            )
-          ),
+        (result) => result.kind !== 'expired',
         true,
       ),
     );
   }
 
   private clearPage(): void {
+    this.clearProjectSelection();
+    this.clearProcessingSelection();
+    this.batchSummary.set(null);
+    this.organizationMessage.set(null);
+    this.processTargetImages.set(null);
     this.loading.set(false);
     this.error.set(null);
     this.images.set([]);
     this.meta.set(null);
     this.closeImage();
     this.brokenThumbnails.set(new Map());
-    this.selectedIds.set(new Set());
-    this.batchSummary.set(null);
   }
 
   loadImages(page = this.requestedPage): void {
     this.requestedPage = page;
-    this.pageRequests.next({ page, preserveExisting: false });
+
+    this.pageRequests.next({
+      page,
+      preserveExisting: false,
+    });
+  }
+
+  setProject(projectId?: string): void {
+    if (this.projectId() === projectId) return;
+
+    this.projectId.set(projectId);
+    this.search.set('');
+    this.processTargetImages.set(null);
+    this.loadImages(1);
   }
 
   setStatus(value: string): void {
-    this.status.set(this.statuses.find((status) => status === value));
+    this.status.set(
+      this.statuses.find((status) => status === value),
+    );
+
     this.loadImages(1);
   }
 
   setSearch(event: Event): void {
-    this.search.set((event.target as HTMLInputElement).value);
+    this.search.set(
+      (event.target as HTMLInputElement).value,
+    );
   }
 
   openImage(image: ImageSummary): void {
     this.selectedImage.set(image);
-    this.previewTab.set(image.resultUrl ? 'result' : 'original');
+    this.previewTab.set(
+      image.resultUrl ? 'result' : 'original',
+    );
+
     this.previewDialog()?.nativeElement.showModal();
   }
 
   closeImage(): void {
     const dialog = this.previewDialog()?.nativeElement;
-    if (dialog?.open) dialog.close();
+
+    if (dialog?.open) {
+      dialog.close();
+    }
+
     this.selectedImage.set(null);
   }
 
   openProcessPanel(image: ImageSummary, event?: Event): void {
     event?.stopPropagation();
+
     this.closeImage();
     this.processTargetImages.set([image]);
   }
@@ -287,86 +391,192 @@ export class GalleryComponent {
   closeProcessPanel(): void {
     this.processTargetImages.set(null);
   }
-  isSelected(image: ImageSummary): boolean {
-    return this.selectedIds().has(image.id);
+
+  isSelectedForProcessing(image: ImageSummary): boolean {
+    return this.selectedProcessingIds().has(image.id);
   }
 
-  toggleSelection(image: ImageSummary, event: Event): void {
-    const checked = (event.target as HTMLInputElement).checked;
-    this.selectedIds.update((current) => {
+  toggleProcessingSelection(
+    image: ImageSummary,
+    event: Event,
+  ): void {
+    const checked =
+      (event.target as HTMLInputElement).checked;
+
+    this.selectedProcessingIds.update((current) => {
       const next = new Set(current);
+
       if (!checked) {
         next.delete(image.id);
-      } else if (this.selectedImages().length < this.maxSelection) {
+      } else if (
+        this.selectedProcessingImages().length <
+        this.maxProcessingSelection
+      ) {
         next.add(image.id);
       }
+
       return next;
     });
   }
 
-  clearSelection(): void {
-    this.selectedIds.set(new Set());
+  clearProcessingSelection(): void {
+    this.selectedProcessingIds.set(new Set());
   }
 
   openBatchProcessPanel(): void {
-    const targets = this.selectedImages();
+    const targets = this.selectedProcessingImages();
+
     if (targets.length === 0) return;
+
     this.batchSummary.set(null);
     this.closeImage();
     this.processTargetImages.set(targets);
   }
 
   onJobCreated(response: JobAcceptedResponse): void {
-    const jobsByImage = new Map(response.jobs.map((job) => [job.imageId, job]));
+    const jobsByImage = new Map(
+      response.jobs.map((job) => [job.imageId, job]),
+    );
 
     this.images.update((list) =>
-      list.map((img): ImageSummary => {
-        const job = jobsByImage.get(img.id);
+      list.map((image): ImageSummary => {
+        const job = jobsByImage.get(image.id);
+
         return job
           ? {
-            ...img,
+            ...image,
             status: 'QUEUED',
             latestJobId: job.jobId,
             modelId: job.modelId,
             modelType: job.modelType,
             errorMessage: null,
           }
-          : img;
+          : image;
       }),
     );
 
-    this.selectedImage.update((sel): ImageSummary | null => {
-      const job = sel ? jobsByImage.get(sel.id) : undefined;
-      return sel && job
+    this.selectedImage.update((selected): ImageSummary | null => {
+      const job = selected
+        ? jobsByImage.get(selected.id)
+        : undefined;
+
+      return selected && job
         ? {
-          ...sel,
+          ...selected,
           status: 'QUEUED',
           latestJobId: job.jobId,
           modelId: job.modelId,
           modelType: job.modelType,
           errorMessage: null,
         }
-        : sel;
+        : selected;
     });
 
     const total = response.jobs.length;
-    this.batchSummary.set(`${total} ${total === 1 ? 'imagem' : 'imagens'} na fila`);
-    this.selectedIds.set(new Set());
 
+    this.batchSummary.set(
+      `${total} ${total === 1 ? 'imagem' : 'imagens'} na fila`,
+    );
+
+    this.clearProcessingSelection();
     this.processTargetImages.set(null);
+
     this.pageRequests.next({
       page: this.requestedPage,
       preserveExisting: true,
     });
   }
 
+  isSelectedForProject(imageId: string): boolean {
+    return this.selectedProjectImages().some(
+      (image) => image.id === imageId,
+    );
+  }
+
+  toggleProjectSelection(image: ImageSummary): void {
+    this.projectSelectionError.set(null);
+
+    if (this.isSelectedForProject(image.id)) {
+      this.selectedProjectImages.update((images) =>
+        images.filter((item) => item.id !== image.id),
+      );
+      return;
+    }
+
+    if (
+      this.selectedProjectImages().length >=
+      MAX_PROJECT_SELECTION
+    ) {
+      this.projectSelectionError.set(
+        'Selecione no máximo 100 imagens por operação.',
+      );
+      return;
+    }
+
+    this.selectedProjectImages.update((images) => [
+      ...images,
+      image,
+    ]);
+  }
+
+  selectVisibleImagesForProject(): void {
+    const images = this.filteredImages();
+
+    if (images.length > MAX_PROJECT_SELECTION) {
+      this.projectSelectionError.set(
+        'Selecione no máximo 100 imagens por operação.',
+      );
+      return;
+    }
+
+    this.projectSelectionError.set(null);
+    this.selectedProjectImages.set([...images]);
+  }
+
+  clearProjectSelection(): void {
+    this.selectedProjectImages.set([]);
+    this.projectSelectionError.set(null);
+  }
+
+  onProjectImagesChanged(change: ProjectImagesChanged): void {
+    const successful = new Set(change.imageIds);
+
+    this.selectedProjectImages.update((images) =>
+      images.filter((image) => !successful.has(image.id)),
+    );
+
+    this.organizationMessage.set(change.message);
+    this.projectSidebar()?.reload();
+
+    this.pageRequests.next({
+      page: this.requestedPage,
+      preserveExisting: true,
+    });
+  }
+
+  onProjectDeleted(deletedProjectId: string): void {
+    if (this.projectId() === deletedProjectId) {
+      this.projectId.set(undefined);
+      this.search.set('');
+    }
+
+    this.processTargetImages.set(null);
+    this.loadImages(1);
+  }
+
   markThumbnailAsBroken(id: string, source: string): void {
-    this.brokenThumbnails.update((sources) => new Map(sources).set(id, source));
+    this.brokenThumbnails.update((sources) =>
+      new Map(sources).set(id, source),
+    );
   }
 
   formatBytes(bytes: number): string {
     if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+
+    if (bytes < 1024 ** 2) {
+      return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+
     return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   }
 }

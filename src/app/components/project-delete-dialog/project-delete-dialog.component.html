@@ -1,0 +1,109 @@
+<dialog
+  #dialog
+  aria-labelledby="delete-project-title"
+  aria-describedby="delete-project-description"
+  (cancel)="onEscape($event)"
+  [attr.aria-busy]="deleting()"
+  class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/50"
+>
+  <h2
+    id="delete-project-title"
+    class="text-lg font-semibold text-neutral-900"
+  >
+    Excluir projeto
+  </h2>
+
+  <p
+    id="delete-project-description"
+    class="mt-3 break-words text-sm text-neutral-700"
+  >
+    Deseja excluir o projeto “{{ project.name }}”?
+    Ele possui {{ project.imageCount }}
+    {{ project.imageCount === 1 ? 'imagem' : 'imagens' }}
+    na última atualização.
+  </p>
+
+  <fieldset
+    [disabled]="deleting()"
+    class="mt-5 space-y-3"
+  >
+    <legend class="mb-2 text-sm font-semibold text-neutral-900">
+      O que fazer com as imagens?
+    </legend>
+
+    <label
+      class="flex cursor-pointer items-start gap-3 rounded-lg border border-neutral-200 p-3"
+    >
+      <input
+        type="radio"
+        name="imagePolicy"
+        value="UNASSIGN_IMAGES"
+        [checked]="policy() === 'UNASSIGN_IMAGES'"
+        (change)="policy.set('UNASSIGN_IMAGES')"
+        class="mt-1"
+      />
+
+      <span class="text-sm">
+        <span class="block font-medium text-neutral-900">
+          Manter as imagens sem projeto
+        </span>
+        <span class="text-neutral-600">
+          Os arquivos serão preservados e continuarão na galeria.
+        </span>
+      </span>
+    </label>
+
+    <label
+      class="flex items-start gap-3 rounded-lg border border-neutral-200 p-3 opacity-50"
+    >
+      <input
+        type="radio"
+        name="imagePolicy"
+        value="DELETE_IMAGES"
+        disabled
+        class="mt-1"
+      />
+
+      <span class="text-sm">
+        <span class="block font-medium text-neutral-900">
+          Excluir as imagens
+        </span>
+        <span class="text-neutral-600">
+          Ainda não disponível.
+        </span>
+      </span>
+    </label>
+  </fieldset>
+
+  <p class="mt-4 text-xs text-neutral-500">
+    A exclusão do projeto não pode ser desfeita.
+    A atualização das imagens na galeria pode levar alguns instantes.
+  </p>
+
+  @if (error(); as message) {
+    <p role="alert" class="mt-4 text-sm text-red-700">
+      {{ message }}
+    </p>
+  }
+
+  <div class="mt-6 flex justify-end gap-3">
+    <button
+      type="button"
+      autofocus
+      (click)="cancel()"
+      [disabled]="deleting()"
+      class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+    >
+      Cancelar
+    </button>
+
+    <button
+      type="button"
+      (click)="confirm()"
+      [disabled]="deleting() || !policy()"
+      class="rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+    >
+      {{ deleting() ? 'Excluindo...' : 'Excluir projeto' }}
+    </button>
+  </div>
+</dialog>

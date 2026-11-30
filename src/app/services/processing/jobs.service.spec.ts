@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { AuthService } from './auth.service';
+import { AuthService } from '../auth/auth.service';
 import { JobsService } from './jobs.service';
 
 describe('JobsService', () => {
@@ -40,7 +40,7 @@ describe('JobsService', () => {
         responseBody = res;
       });
 
-    const req = http.expectOne('/api/jobs');
+    const req = http.expectOne('http://localhost:3000/api/jobs');
     expect(req.request.method).toBe('POST');
     expect(req.request.headers.get('Authorization')).toBe(
       'Bearer jwt-test-token',
