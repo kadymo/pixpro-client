@@ -40,7 +40,7 @@ describe('JobsService', () => {
         responseBody = res;
       });
 
-    const req = http.expectOne('http://localhost:3000/api/jobs');
+    const req = http.expectOne('/api/jobs');
     expect(req.request.method).toBe('POST');
     expect(req.request.headers.get('Authorization')).toBe(
       'Bearer jwt-test-token',
