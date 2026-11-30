@@ -42,6 +42,7 @@ export interface ImageSummary {
   sizeBytes: number;
   status: ImageStatus;
   projectId: string | null;
+  tags?: string[];
   url: string;
   thumbnailUrl: string;
   createdAt: string;
@@ -51,6 +52,11 @@ export interface ImageSummary {
   resultUrl?: string | null;
   resultMetadata?: ImageResultMetadata | null;
   errorMessage?: string | null;
+}
+
+export interface TagCount {
+  tag: string;
+  imageCount: number;
 }
 
 export type BatchUploadResult =

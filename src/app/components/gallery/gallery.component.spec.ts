@@ -70,13 +70,16 @@ describe('GalleryComponent', () => {
   beforeEach(() => {
     session = new BehaviorSubject<User | null>(user);
 
-    service = jasmine.createSpyObj<ImageService>(
-      'ImageService',
-      ['getAllImages', 'imageSource'],
-    );
+    service = jasmine.createSpyObj<ImageService>('ImageService', [
+      'getAllImages',
+      'imageSource',
+      'listTags',
+      'replaceTags',
+      'waitForTags',
+    ]);
 
     service.imageSource.and.returnValue(of(null));
-
+    service.listTags.and.returnValue(of([]));
     TestBed.configureTestingModule({
       imports: [GalleryComponent],
       providers: [
@@ -153,6 +156,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       undefined,
+      undefined,
     );
   }));
 
@@ -180,6 +184,7 @@ describe('GalleryComponent', () => {
       20,
       'QUEUED',
       undefined,
+      undefined,
     );
 
     fixture.componentInstance.loadImages(2);
@@ -192,6 +197,7 @@ describe('GalleryComponent', () => {
       20,
       'QUEUED',
       undefined,
+      undefined,
     );
 
     const root = fixture.nativeElement as HTMLElement;
@@ -200,6 +206,32 @@ describe('GalleryComponent', () => {
       root.textContent?.replace(/\s+/g, ' '),
     ).toContain('Página 2 de 2');
 
+    fixture.destroy();
+  }));
+
+  it('carrega sugestões, salva a lista normalizada e filtra a galeria no servidor', fakeAsync(() => {
+    const page = pageWith('COMPLETED');
+    const image = page.items[0];
+    service.getAllImages.and.returnValue(of(page));
+    service.listTags.and.returnValue(of([{ tag: 'viagem', imageCount: 1 }]));
+    service.replaceTags.and.returnValue(of({ tags: ['viagem'] }));
+    service.waitForTags.and.returnValue(of({ ...image, tags: ['viagem'] }));
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+    tick(0);
+    fixture.detectChanges();
+    component.openImage(image);
+    component.tagInput.set(' ViAGEM ');
+    component.saveTags();
+    expect(service.replaceTags).toHaveBeenCalledWith(image.id, ['viagem']);
+    expect(service.waitForTags).toHaveBeenCalledWith(image.id, ['viagem']);
+    expect(component.tagMessage()).toBe('Etiquetas salvas.');
+    expect(component.tagOptions()).toContain({ value: 'viagem', label: 'viagem (1)' });
+
+    component.setTag('viagem');
+    tick(0);
+    expect(service.getAllImages).toHaveBeenCalledWith(1, 20, undefined, undefined, 'viagem');
     fixture.destroy();
   }));
 
@@ -236,6 +268,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       undefined,
+      undefined,
     );
 
     fixture.destroy();
@@ -262,6 +295,7 @@ describe('GalleryComponent', () => {
     expect(service.getAllImages).toHaveBeenCalledWith(
       1,
       20,
+      undefined,
       undefined,
       undefined,
     );
@@ -323,6 +357,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       projectId,
+      undefined,
     );
 
     fixture.destroy();
@@ -346,6 +381,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       'none',
+      undefined,
     );
 
     service.getAllImages.and.returnValue(
@@ -361,6 +397,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       'none',
+      undefined,
     );
 
     fixture.destroy();
@@ -388,6 +425,7 @@ describe('GalleryComponent', () => {
     expect(service.getAllImages.calls.mostRecent().args).toEqual([
       1,
       20,
+      undefined,
       undefined,
       undefined,
     ]);
@@ -420,6 +458,7 @@ describe('GalleryComponent', () => {
       20,
       undefined,
       selectedId,
+      undefined,
     ]);
 
     fixture.destroy();
@@ -443,7 +482,7 @@ describe('GalleryComponent', () => {
     expect(service.getAllImages).toHaveBeenCalledTimes(2);
   }));
 
-  it('seleciona e desmarca uma imagem', fakeAsync(() => {
+  it('seleciona e desmarca uma imagem para projeto', fakeAsync(() => {
     service.getAllImages.and.returnValue(
       of(pageWith('COMPLETED')),
     );
@@ -455,14 +494,14 @@ describe('GalleryComponent', () => {
 
     const image = component.images()[0];
 
-    component.toggleImageSelection(image);
+    component.toggleProjectSelection(image);
 
-    expect(component.isImageSelected(image.id)).toBeTrue();
-    expect(component.selectedImages().length).toBe(1);
+    expect(component.isSelectedForProject(image.id)).toBeTrue();
+    expect(component.selectedProjectImages().length).toBe(1);
 
-    component.toggleImageSelection(image);
+    component.toggleProjectSelection(image);
 
-    expect(component.selectedImages()).toEqual([]);
+    expect(component.selectedProjectImages()).toEqual([]);
 
     fixture.destroy();
   }));
@@ -477,12 +516,12 @@ describe('GalleryComponent', () => {
 
     tick(0);
 
-    component.toggleImageSelection(component.images()[0]);
+    component.toggleProjectSelection(component.images()[0]);
     component.setProject('none');
 
     tick(0);
 
-    expect(component.selectedImages()).toEqual([]);
+    expect(component.selectedProjectImages()).toEqual([]);
 
     fixture.destroy();
   }));
@@ -500,21 +539,22 @@ describe('GalleryComponent', () => {
     const first = component.images()[0];
     const second = { ...first, id: 'second-image' };
 
-    component.selectedImages.set([first, second]);
+    component.selectedProjectImages.set([first, second]);
 
     component.onProjectImagesChanged({
       imageIds: [first.id],
       message: 'Uma remoção confirmada.',
     });
 
-    expect(component.selectedImages()).toEqual([second]);
+    expect(component.selectedProjectImages()).toEqual([second]);
     expect(component.organizationMessage()).toBe(
       'Uma remoção confirmada.',
     );
 
     fixture.destroy();
   }));
-  describe('seleção múltipla (S-2.3)', () => {
+
+  describe('seleção múltipla para IA (S-2.3)', () => {
     function setup(count: number) {
       service.getAllImages.and.returnValue(of(pageOf(count)));
       const fixture = TestBed.createComponent(GalleryComponent);
@@ -522,21 +562,20 @@ describe('GalleryComponent', () => {
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       const boxes = Array.from(
-        root.querySelectorAll<HTMLInputElement>('[data-testid="select-image-checkbox"]'),
+        root.querySelectorAll<HTMLInputElement>('input[aria-label^="Selecionar para IA:"]'),
       );
       return { fixture, root, boxes };
     }
 
-    it('marca imagens, mostra a barra de ações e abre o painel com as selecionadas', fakeAsync(() => {
-      const { fixture, root, boxes } = setup(3);
-      expect(root.querySelector('[data-testid="selection-bar"]')).toBeNull();
+    it('marca imagens, atualiza a contagem e abre o painel com as selecionadas', fakeAsync(() => {
+      const { fixture, boxes } = setup(3);
 
       boxes[0].click();
       boxes[2].click();
       fixture.detectChanges();
-      expect(root.querySelector('[data-testid="selection-bar"]')?.textContent).toContain('2 de 10');
+      expect(fixture.componentInstance.selectedProcessingImages().length).toBe(2);
 
-      (root.querySelector('[data-testid="process-selected-btn"]') as HTMLButtonElement).click();
+      fixture.componentInstance.openBatchProcessPanel();
       expect(fixture.componentInstance.processTargetImages()?.map((i) => i.id)).toEqual([
         'photo-0',
         'photo-2',
@@ -550,7 +589,7 @@ describe('GalleryComponent', () => {
       boxes.slice(0, 10).forEach((box) => box.click());
       fixture.detectChanges();
 
-      expect(fixture.componentInstance.selectedImages().length).toBe(10);
+      expect(fixture.componentInstance.selectedProcessingImages().length).toBe(10);
       expect(boxes[10].disabled).toBeTrue();
       expect(boxes[0].disabled).toBeFalse();
       fixture.destroy();
@@ -583,19 +622,19 @@ describe('GalleryComponent', () => {
       expect(component.images().map((img) => img.latestJobId)).toEqual(['job-0', 'job-1']);
       expect(component.images().every((img) => img.status === 'QUEUED')).toBeTrue();
       expect(component.batchSummary()).toBe('2 imagens na fila');
-      expect(component.selectedImages().length).toBe(0);
+      expect(component.selectedProcessingImages().length).toBe(0);
       fixture.destroy();
     }));
 
     it('descarta a seleção ao trocar de página', fakeAsync(() => {
       const { fixture, boxes } = setup(3);
       boxes[0].click();
-      expect(fixture.componentInstance.selectedImages().length).toBe(1);
+      expect(fixture.componentInstance.selectedProcessingImages().length).toBe(1);
 
       fixture.componentInstance.loadImages(2);
       tick(0);
 
-      expect(fixture.componentInstance.selectedImages().length).toBe(0);
+      expect(fixture.componentInstance.selectedProcessingImages().length).toBe(0);
       fixture.destroy();
     }));
   });
