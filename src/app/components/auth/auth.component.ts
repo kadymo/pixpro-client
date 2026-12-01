@@ -47,6 +47,12 @@ export class AuthComponent {
   ) {
     if (this.authService.isAuthenticated()) {
       this.router.navigate(['/upload']);
+      return;
+    }
+
+    const notice = this.authService.consumeSessionNotice?.() ?? null;
+    if (notice) {
+      this.errorMessage = notice;
     }
   }
 

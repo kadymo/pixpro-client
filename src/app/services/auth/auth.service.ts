@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { Router } from '@angular/router';
 import { BehaviorSubject, Observable, tap } from 'rxjs';
 import { User, LoginDto, RegisterDto, AuthResponse } from '../../models/auth.model';
 import { baseURL } from '../../utils';
@@ -27,6 +28,7 @@ export function isJwtExpired(token: string, nowMs = Date.now()): boolean {
   providedIn: 'root',
 })
 export class AuthService {
+  private readonly router = inject(Router, { optional: true });
   private readonly storageKey = 'pixpro_auth_user';
   private readonly apiUrl = baseURL("auth");
 
@@ -34,6 +36,7 @@ export class AuthService {
     this.loadUserFromStorage(),
   );
   readonly currentUser$ = this.currentUserSubject.asObservable();
+  readonly sessionNotice = signal<string | null>(null);
 
   constructor(private readonly http: HttpClient) { }
 
@@ -94,5 +97,19 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(this.storageKey);
     this.currentUserSubject.next(null);
+  }
+
+  logoutWithMessage(message: string): void {
+    this.sessionNotice.set(message);
+    this.logout();
+    void this.router?.navigate(['/login']);
+  }
+
+  consumeSessionNotice(): string | null {
+    const notice = this.sessionNotice();
+    if (notice !== null) {
+      this.sessionNotice.set(null);
+    }
+    return notice;
   }
 }
