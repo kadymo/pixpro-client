@@ -1,0 +1,37 @@
+.compare-stage {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.compare-stage.is-pannable {
+  cursor: grab;
+}
+
+.compare-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.compare-image-layer {
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.compare-image-layer.is-smooth {
+  transition: transform 150ms ease-out;
+}
+
+.curtain-divider {
+  touch-action: none;
+  cursor: ew-resize;
+}
+
+.curtain-divider:focus-visible {
+  outline: none;
+}
+
+.curtain-divider:focus-visible .curtain-handle {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.75);
+}
