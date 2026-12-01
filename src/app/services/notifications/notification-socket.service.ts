@@ -5,7 +5,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { EMPTY, Subject, Subscription } from 'rxjs';
+import { BehaviorSubject, EMPTY, Subject, Subscription, filter } from 'rxjs';
 import {
   WebSocketSubject,
   WebSocketSubjectConfig,
@@ -13,6 +13,8 @@ import {
 } from 'rxjs/webSocket';
 import {
   type ClientWsFrame,
+  type ImageStatusUpdatedEvent,
+  type JobStatusChangedEvent,
   type RealtimeNotificationEvent,
   type ServerWsFrame,
   type WsConnectionStatus,
@@ -45,6 +47,27 @@ export class NotificationSocketService implements OnDestroy {
   private readonly eventsSubject = new Subject<RealtimeNotificationEvent>();
   readonly events$ = this.eventsSubject.asObservable();
 
+  readonly imageStatusUpdated$ = this.events$.pipe(
+    filter(
+      (event): event is ImageStatusUpdatedEvent =>
+        event.type === 'image.status_updated',
+    ),
+  );
+
+  readonly jobStatusChanged$ = this.events$.pipe(
+    filter(
+      (event): event is JobStatusChangedEvent =>
+        event.type === 'job.status_changed',
+    ),
+  );
+
+  private readonly reconnectedSubject = new Subject<void>();
+  readonly reconnected$ = this.reconnectedSubject.asObservable();
+
+  private readonly fallbackSubject = new BehaviorSubject<boolean>(false);
+  readonly fallbackActive$ = this.fallbackSubject.asObservable();
+  readonly fallbackActive = signal(false);
+
   readonly status = signal<WsConnectionStatus>('disconnected');
   readonly lastNotificationId = signal<string | null>(null);
 
@@ -57,6 +80,7 @@ export class NotificationSocketService implements OnDestroy {
   private reconnectAttempt = 0;
   private consecutiveAuthFailures = 0;
   private manualDisconnect = false;
+  private hasAuthenticatedOnce = false;
 
   constructor() {
     const userStream$ = this.authService.currentUser$ ?? EMPTY;
@@ -72,6 +96,8 @@ export class NotificationSocketService implements OnDestroy {
       this.activeToken = token;
       this.consecutiveAuthFailures = 0;
       this.reconnectAttempt = 0;
+      this.hasAuthenticatedOnce = false;
+      this.setFallback(false);
       this.connect(token);
     });
   }
@@ -81,6 +107,8 @@ export class NotificationSocketService implements OnDestroy {
     this.authSub = null;
     this.disconnect();
     this.eventsSubject.complete();
+    this.reconnectedSubject.complete();
+    this.fallbackSubject.complete();
   }
 
   connect(token: string): void {
@@ -101,8 +129,9 @@ export class NotificationSocketService implements OnDestroy {
       url,
       openObserver: {
         next: () => {
-          // US-3.1: primeira mensagem obrigatória de autenticação em até 5 s.
-          subject.next({ type: 'auth', accessToken: token });
+          // US-3.1 / US-3.2: primeira mensagem obrigatória de autenticação com o token atual.
+          const currentToken = this.authService.currentUser?.token ?? token;
+          subject.next({ type: 'auth', accessToken: currentToken });
         },
       },
       closeObserver: {
@@ -116,9 +145,9 @@ export class NotificationSocketService implements OnDestroy {
     this.socketSub = subject.subscribe({
       next: (frame) => this.handleFrame(frame as ServerWsFrame),
       error: () => {
-        // Erros de transporte também encerram o socket; o agendamento de reconexão
-        // evita duplicação verificando `reconnectTimer`.
+        // Queda de transporte: entra em fallback (polling de 3 s) e agenda reconexão.
         if (!this.manualDisconnect && this.activeToken) {
+          this.setFallback(true);
           this.scheduleReconnect();
         }
       },
@@ -130,9 +159,20 @@ export class NotificationSocketService implements OnDestroy {
     this.activeToken = null;
     this.reconnectAttempt = 0;
     this.consecutiveAuthFailures = 0;
+    this.hasAuthenticatedOnce = false;
     this.clearReconnectTimer();
     this.closeActiveSocket();
+    this.setFallback(false);
     this.status.set('disconnected');
+  }
+
+  /** Calcula atraso de reconexão exponencial (1 s, 2 s, 4 s, …, máx 30 s) com jitter ±20%. */
+  computeReconnectDelayMs(attempt: number, randomValue = Math.random()): number {
+    const baseDelay = Math.min(
+      BASE_RECONNECT_MS * Math.pow(2, attempt),
+      MAX_RECONNECT_MS,
+    );
+    return Math.round(baseDelay * (0.8 + randomValue * 0.4));
   }
 
   private handleFrame(frame: ServerWsFrame): void {
@@ -141,9 +181,16 @@ export class NotificationSocketService implements OnDestroy {
     }
 
     if (frame.type === 'connection.ready') {
+      const wasInFallback = this.fallbackActive() || this.hasAuthenticatedOnce;
+      this.hasAuthenticatedOnce = true;
       this.reconnectAttempt = 0;
       this.consecutiveAuthFailures = 0;
       this.status.set('authenticated');
+      this.setFallback(false);
+
+      if (wasInFallback) {
+        this.reconnectedSubject.next();
+      }
       return;
     }
 
@@ -165,28 +212,46 @@ export class NotificationSocketService implements OnDestroy {
 
     if (this.manualDisconnect || !this.activeToken) {
       this.status.set('disconnected');
+      this.setFallback(false);
       return;
     }
 
+    // US-3.2: código 4403 encerra a conta com mensagem clara.
     if (event.code === WS_CLOSE_FORBIDDEN) {
       this.disconnect();
+      const message =
+        'Seu acesso às atualizações em tempo real foi recusado. Entre novamente na sua conta.';
+      if (typeof this.authService.logoutWithMessage === 'function') {
+        this.authService.logoutWithMessage(message);
+      } else if (typeof this.authService.logout === 'function') {
+        this.authService.logout();
+      }
       return;
     }
 
+    // US-3.2: falhas consecutivas de autenticação (4401) — após 3 falhas seguidas,
+    // ativa fallback de polling e interrompe novas tentativas para evitar loop infinito.
     if (event.code === WS_CLOSE_UNAUTHORIZED) {
       this.consecutiveAuthFailures += 1;
       const latestToken = this.authService.currentUser?.token ?? null;
+
       if (
         !latestToken ||
         isJwtExpired(latestToken) ||
         this.consecutiveAuthFailures >= MAX_CONSECUTIVE_AUTH_FAILURES
       ) {
+        this.setFallback(true);
         this.status.set('disconnected');
         return;
       }
+
       this.activeToken = latestToken;
+      this.scheduleReconnect();
+      return;
     }
 
+    // Queda inesperada da conexão: ativa fallback de polling (3 s) e tenta reconectar.
+    this.setFallback(true);
     this.scheduleReconnect();
   }
 
@@ -195,11 +260,7 @@ export class NotificationSocketService implements OnDestroy {
       return;
     }
 
-    const baseDelay = Math.min(
-      BASE_RECONNECT_MS * Math.pow(2, this.reconnectAttempt),
-      MAX_RECONNECT_MS,
-    );
-    const jitter = Math.round(baseDelay * (0.8 + Math.random() * 0.4));
+    const delayMs = this.computeReconnectDelayMs(this.reconnectAttempt);
     this.reconnectAttempt += 1;
     this.status.set('reconnecting');
 
@@ -211,7 +272,15 @@ export class NotificationSocketService implements OnDestroy {
       } else {
         this.status.set('disconnected');
       }
-    }, jitter);
+    }, delayMs);
+  }
+
+  private setFallback(active: boolean): void {
+    if (this.fallbackActive() === active) {
+      return;
+    }
+    this.fallbackActive.set(active);
+    this.fallbackSubject.next(active);
   }
 
   private closeActiveSocket(): void {
@@ -242,3 +311,5 @@ export class NotificationSocketService implements OnDestroy {
     return `${protocol}//${window.location.host}/api/notifications/ws`;
   }
 }
+
+export { NotificationSocketService as NotificationsService };

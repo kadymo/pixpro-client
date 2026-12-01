@@ -15,13 +15,25 @@ export interface RealtimeNotificationPayload {
   updatedAt?: string;
 }
 
-export interface RealtimeNotificationEvent {
-  type: RealtimeNotificationType;
+export interface JobStatusChangedEvent {
+  type: 'job.status_changed';
   id: string;
   occurredAt: string;
   correlationId?: string;
   payload: RealtimeNotificationPayload;
 }
+
+export interface ImageStatusUpdatedEvent {
+  type: 'image.status_updated';
+  id: string;
+  occurredAt: string;
+  correlationId?: string;
+  payload: RealtimeNotificationPayload;
+}
+
+export type RealtimeNotificationEvent =
+  | JobStatusChangedEvent
+  | ImageStatusUpdatedEvent;
 
 export interface ConnectionReadyFrame {
   type: 'connection.ready';
