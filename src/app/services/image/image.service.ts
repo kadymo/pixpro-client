@@ -1,18 +1,28 @@
 import { HttpClient, HttpErrorResponse, HttpEvent, HttpEventType, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import {
-  EMPTY, Observable, catchError, distinctUntilChanged, exhaustMap, filter, map, of,
+  EMPTY, Observable, catchError, distinctUntilChanged, exhaustMap, filter, map, merge, of,
   switchMap, take, takeUntil, takeWhile, throwError, timeout, timer,
 } from 'rxjs';
 import {
-  BatchUploadResult, ImageResponse, ImageStatus, ImageSummary, TagCount, TERMINAL_IMAGE_STATUSES, UploadEvent,
+  BatchUploadResult, IMAGE_STATUS_LABELS, ImageResponse, ImageStatus, ImageSummary, TagCount, TERMINAL_IMAGE_STATUSES, UploadEvent,
 } from '../../models/image.model';
 import { baseURL } from '../../utils';
 import { AuthService } from '../auth/auth.service';
+import { NotificationSocketService } from '../notifications/notification-socket.service';
+
+const FALLBACK_POLL_INTERVAL_MS = 3000;
+
+function isImageStatus(value: unknown): value is ImageStatus {
+  return typeof value === 'string' && value in IMAGE_STATUS_LABELS;
+}
 
 @Injectable({ providedIn: 'root' })
 export class ImageService {
   private readonly apiUrl = baseURL('images');
+  private readonly notifications = inject(NotificationSocketService, {
+    optional: true,
+  });
 
   constructor(
     private readonly http: HttpClient,
@@ -148,7 +158,41 @@ export class ImageService {
   }
 
   watchStatus(id: string): Observable<ImageStatus> {
-    return timer(0, 1000).pipe(
+    const notifications = this.notifications;
+    const statusSource$ = notifications
+      ? notifications.fallbackActive$.pipe(
+          distinctUntilChanged(),
+          switchMap((fallbackActive) =>
+            fallbackActive
+              ? this.pollImageStatus(id)
+              : this.watchStatusViaWebSocket(notifications, id),
+          ),
+        )
+      : this.pollImageStatus(id);
+
+    return statusSource$.pipe(
+      distinctUntilChanged(),
+      takeWhile((status) => !TERMINAL_IMAGE_STATUSES.includes(status), true),
+      takeUntil(timer(5 * 60 * 1000)),
+    );
+  }
+
+  private watchStatusViaWebSocket(
+    notifications: NotificationSocketService,
+    id: string,
+  ): Observable<ImageStatus> {
+    return merge(
+      notifications.imageStatusUpdated$,
+      notifications.jobStatusChanged$,
+    ).pipe(
+      filter((event) => event.payload.imageId === id),
+      map((event) => event.payload.currentStatus),
+      filter(isImageStatus),
+    );
+  }
+
+  private pollImageStatus(id: string): Observable<ImageStatus> {
+    return timer(0, FALLBACK_POLL_INTERVAL_MS).pipe(
       exhaustMap(() =>
         this.http
           .get<ImageSummary>(`${this.apiUrl}/${encodeURIComponent(id)}/summary`, {
@@ -164,9 +208,6 @@ export class ImageService {
             ),
           ),
       ),
-      distinctUntilChanged(),
-      takeWhile((status) => !TERMINAL_IMAGE_STATUSES.includes(status), true),
-      takeUntil(timer(5 * 60 * 1000)),
     );
   }
 

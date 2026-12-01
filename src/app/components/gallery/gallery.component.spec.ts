@@ -6,9 +6,14 @@ import { User } from '../../models/auth.model';
 import { ImageResponse, ImageStatus } from '../../models/image.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageService } from '../../services/image/image.service';
+import { NotificationSocketService } from '../../services/notifications/notification-socket.service';
 import { ProjectService } from '../../services/project/project.service';
 import { GalleryComponent } from './gallery.component';
 import { JobAcceptedResponse } from '../../api/generated/openapi.types';
+import type {
+  ImageStatusUpdatedEvent,
+  JobStatusChangedEvent,
+} from '../../models/notification.model';
 
 const user: User = {
   id: 'owner',
@@ -66,12 +71,21 @@ function pageOf(count: number): ImageResponse {
 describe('GalleryComponent', () => {
   let session: BehaviorSubject<User | null>;
   let service: jasmine.SpyObj<ImageService>;
+  let fallbackActive$: BehaviorSubject<boolean>;
+  let imageStatusUpdated$: Subject<ImageStatusUpdatedEvent>;
+  let jobStatusChanged$: Subject<JobStatusChangedEvent>;
+  let reconnected$: Subject<void>;
 
   beforeEach(() => {
     session = new BehaviorSubject<User | null>(user);
+    fallbackActive$ = new BehaviorSubject<boolean>(false);
+    imageStatusUpdated$ = new Subject<ImageStatusUpdatedEvent>();
+    jobStatusChanged$ = new Subject<JobStatusChangedEvent>();
+    reconnected$ = new Subject<void>();
 
     service = jasmine.createSpyObj<ImageService>('ImageService', [
       'getAllImages',
+      'getImageSummary',
       'imageSource',
       'listTags',
       'replaceTags',
@@ -80,6 +94,7 @@ describe('GalleryComponent', () => {
 
     service.imageSource.and.returnValue(of(null));
     service.listTags.and.returnValue(of([]));
+    service.getImageSummary.and.returnValue(of(pageWith('COMPLETED').items[0]));
     TestBed.configureTestingModule({
       imports: [GalleryComponent],
       providers: [
@@ -95,6 +110,15 @@ describe('GalleryComponent', () => {
           useValue: service,
         },
         {
+          provide: NotificationSocketService,
+          useValue: {
+            fallbackActive$: fallbackActive$.asObservable(),
+            imageStatusUpdated$: imageStatusUpdated$.asObservable(),
+            jobStatusChanged$: jobStatusChanged$.asObservable(),
+            reconnected$: reconnected$.asObservable(),
+          },
+        },
+        {
           provide: ProjectService,
           useValue: {
             list: jasmine.createSpy('list').and.returnValue(of([])),
@@ -104,7 +128,66 @@ describe('GalleryComponent', () => {
     });
   });
 
-  it('atualiza o mesmo card e preserva a lista durante falha transitória', fakeAsync(() => {
+  it('atualiza o selo em tempo real via WebSocket sem fazer polling contínuo (US-3.2)', fakeAsync(() => {
+    service.getAllImages.and.returnValue(of(pageWith('QUEUED')));
+    service.getImageSummary.and.returnValue(
+      of({
+        ...pageWith('COMPLETED').items[0],
+        resultUrl: '/api/images/files?key=result.png',
+      }),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const root = fixture.nativeElement as HTMLElement;
+
+    tick(0);
+    fixture.detectChanges();
+
+    const card = root.querySelector('li');
+    expect(card?.querySelector('[data-status="QUEUED"]')?.textContent).toContain('Na fila');
+
+    // Sem polling após 10 s quando WebSocket está ativo
+    tick(10_000);
+    expect(service.getAllImages).toHaveBeenCalledTimes(1);
+
+    jobStatusChanged$.next({
+      type: 'job.status_changed',
+      id: '101',
+      occurredAt: '2026-11-30T18:00:00Z',
+      payload: {
+        jobId: 'job-1',
+        imageId: 'photo',
+        userId: 'owner',
+        currentStatus: 'PROCESSING',
+      },
+    });
+    fixture.detectChanges();
+    expect(root.querySelector('li')).toBe(card);
+    expect(root.querySelector('[data-status="PROCESSING"]')?.textContent).toContain('Processando');
+
+    imageStatusUpdated$.next({
+      type: 'image.status_updated',
+      id: '102',
+      occurredAt: '2026-11-30T18:00:02Z',
+      payload: {
+        imageId: 'photo',
+        userId: 'owner',
+        currentStatus: 'COMPLETED',
+      },
+    });
+    tick(0);
+    fixture.detectChanges();
+
+    expect(root.querySelector('[data-status="COMPLETED"]')?.textContent).toContain('Concluída');
+    expect(service.getImageSummary).toHaveBeenCalledOnceWith('photo');
+    expect(service.getAllImages).toHaveBeenCalledTimes(1);
+
+    fixture.destroy();
+  }));
+
+  it('ativa polling de 3 s em modo fallback, preserva a lista durante falha transitória e para ao reconectar', fakeAsync(() => {
+    fallbackActive$.next(true);
+
     service.getAllImages.and.returnValues(
       of(pageWith('QUEUED')),
       throwError(() => new HttpErrorResponse({ status: 503 })),
@@ -124,20 +207,20 @@ describe('GalleryComponent', () => {
       card?.querySelector('[data-status="QUEUED"]')?.textContent,
     ).toContain('Na fila');
 
-    tick(2000);
+    tick(3000);
     fixture.detectChanges();
 
     expect(root.querySelector('li')).toBe(card);
     expect(root.textContent).toContain('Tentando novamente');
 
-    tick(2000);
+    tick(3000);
     fixture.detectChanges();
 
     expect(
       root.querySelector('[data-status="PROCESSING"]')?.textContent,
     ).toContain('Processando');
 
-    tick(2000);
+    tick(3000);
     fixture.detectChanges();
 
     expect(root.querySelector('li')).toBe(card);
@@ -146,8 +229,11 @@ describe('GalleryComponent', () => {
       root.querySelector('[data-status="COMPLETED"]')?.textContent,
     ).toContain('Concluída');
 
+    // Reconexão do WebSocket desliga o polling de fallback
+    fallbackActive$.next(false);
+    tick(9000);
+
     fixture.destroy();
-    tick(2000);
 
     expect(service.getAllImages).toHaveBeenCalledTimes(4);
 

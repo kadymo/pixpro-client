@@ -15,8 +15,11 @@ import {
   EMPTY,
   Subject,
   catchError,
+  concat,
+  distinctUntilChanged,
   exhaustMap,
   map,
+  merge,
   of,
   startWith,
   switchMap,
@@ -25,13 +28,16 @@ import {
 } from 'rxjs';
 import { Project } from '../../models/project.model';
 import {
+  IMAGE_STATUS_LABELS,
   ImageResponse,
+  ImageStatus,
   ImageSummary,
 } from '../../models/image.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageService } from '../../services/image/image.service';
 import { ImageSourcePipe } from '../../services/image/image-source.pipe';
 import { ProjectService } from '../../services/project/project.service';
+import { NotificationSocketService } from '../../services/notifications/notification-socket.service';
 import { ProjectFormComponent } from '../project-form/project-form.component';
 import { ProjectDeleteDialogComponent } from '../project-delete-dialog/project-delete-dialog.component';
 import {
@@ -62,6 +68,9 @@ export class ProjectsComponent {
   private readonly auth = inject(AuthService);
   private readonly projectService = inject(ProjectService);
   private readonly imageService = inject(ImageService);
+  private readonly notifications = inject(NotificationSocketService, {
+    optional: true,
+  });
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly reloadRequests = new Subject<void>();
@@ -146,8 +155,19 @@ export class ProjectsComponent {
                 if (!view) return EMPTY;
 
                 const page = this.page();
+                const triggers$ = this.notifications
+                  ? concat(
+                      of(0),
+                      this.notifications.fallbackActive$.pipe(
+                        distinctUntilChanged(),
+                        switchMap((fallbackActive) =>
+                          fallbackActive ? timer(3000, 3000) : EMPTY,
+                        ),
+                      ),
+                    )
+                  : timer(0, 3000);
 
-                return timer(0, 2000).pipe(
+                return triggers$.pipe(
                   exhaustMap(() => {
                     // Não altera a seleção durante uma operação em lote.
                     if (this.organizing()) return EMPTY;
@@ -217,6 +237,52 @@ export class ProjectsComponent {
             : null,
         );
       });
+
+    if (this.notifications) {
+      this.auth.currentUser$
+        .pipe(
+          switchMap((user) =>
+            user?.token && this.notifications
+              ? merge(
+                  this.notifications.imageStatusUpdated$,
+                  this.notifications.jobStatusChanged$,
+                )
+              : EMPTY,
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((event) => {
+          const nextStatus = event.payload.currentStatus;
+          if (typeof nextStatus !== 'string' || !(nextStatus in IMAGE_STATUS_LABELS)) {
+            return;
+          }
+          const imageId = event.payload.imageId;
+          const status = nextStatus as ImageStatus;
+          this.images.update((items) =>
+            items.map((item) =>
+              item.id === imageId ? { ...item, status } : item,
+            ),
+          );
+          this.previewImage.update((selected) =>
+            selected?.id === imageId ? { ...selected, status } : selected,
+          );
+        });
+
+      this.auth.currentUser$
+        .pipe(
+          switchMap((user) =>
+            user?.token && this.notifications
+              ? this.notifications.reconnected$
+              : EMPTY,
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => {
+          if (this.activeView() && !this.organizing()) {
+            this.imageRequests.next();
+          }
+        });
+    }
   }
 
   reloadProjects(): void {

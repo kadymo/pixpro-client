@@ -1,8 +1,14 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { BehaviorSubject, Subject } from 'rxjs';
 import { ImageStatus, ImageSummary } from '../../models/image.model';
+import type {
+  ImageStatusUpdatedEvent,
+  JobStatusChangedEvent,
+} from '../../models/notification.model';
 import { AuthService } from '../auth/auth.service';
+import { NotificationSocketService } from '../notifications/notification-socket.service';
 import { ImageService } from './image.service';
 
 describe('ImageService', () => {
@@ -14,13 +20,28 @@ describe('ImageService', () => {
   };
   let service: ImageService;
   let http: HttpTestingController;
+  let fallbackActive$: BehaviorSubject<boolean>;
+  let imageStatusUpdated$: Subject<ImageStatusUpdatedEvent>;
+  let jobStatusChanged$: Subject<JobStatusChangedEvent>;
 
   beforeEach(() => {
+    fallbackActive$ = new BehaviorSubject<boolean>(false);
+    imageStatusUpdated$ = new Subject<ImageStatusUpdatedEvent>();
+    jobStatusChanged$ = new Subject<JobStatusChangedEvent>();
+
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: AuthService, useValue: { currentUser: { token: 'test-token' } } },
+        {
+          provide: NotificationSocketService,
+          useValue: {
+            fallbackActive$: fallbackActive$.asObservable(),
+            imageStatusUpdated$: imageStatusUpdated$.asObservable(),
+            jobStatusChanged$: jobStatusChanged$.asObservable(),
+          },
+        },
       ],
     });
     service = TestBed.inject(ImageService);
@@ -62,7 +83,49 @@ describe('ImageService', () => {
     }));
   });
 
-  it('espera pela projeção, evita requisições simultâneas e para no estado final', fakeAsync(() => {
+  it('watchStatus usa eventos WebSocket sem polling HTTP quando em tempo real', fakeAsync(() => {
+    const seen: ImageStatus[] = [];
+    const complete = jasmine.createSpy('complete');
+
+    service.watchStatus('photo').subscribe({
+      next: (status) => seen.push(status),
+      complete,
+    });
+
+    tick(6000);
+    http.expectNone(`${api}/photo/summary`);
+
+    jobStatusChanged$.next({
+      type: 'job.status_changed',
+      id: '1',
+      occurredAt: '2026-11-30T18:00:00Z',
+      payload: {
+        jobId: 'job-1',
+        imageId: 'photo',
+        userId: 'user-1',
+        currentStatus: 'PROCESSING',
+      },
+    });
+
+    imageStatusUpdated$.next({
+      type: 'image.status_updated',
+      id: '2',
+      occurredAt: '2026-11-30T18:00:01Z',
+      payload: {
+        imageId: 'photo',
+        userId: 'user-1',
+        currentStatus: 'COMPLETED',
+      },
+    });
+
+    expect(seen).toEqual(['PROCESSING', 'COMPLETED']);
+    expect(complete).toHaveBeenCalledTimes(1);
+    http.expectNone(`${api}/photo/summary`);
+  }));
+
+  it('watchStatus usa polling de 3 s em modo fallback, evita requisições simultâneas e para no estado final', fakeAsync(() => {
+    fallbackActive$.next(true);
+
     const seen: ImageStatus[] = [];
     const complete = jasmine.createSpy('complete');
     service.watchStatus('photo').subscribe({ next: (status) => seen.push(status), complete });
@@ -73,16 +136,16 @@ describe('ImageService', () => {
     expect(notReady.request.headers.get('Authorization')).toBe('Bearer test-token');
     notReady.flush(null, { status: 404, statusText: 'Not Found' });
 
-    tick(1000);
+    tick(3000);
     const pending = http.expectOne(summary);
-    tick(1000);
+    tick(3000);
     http.expectNone(summary);
     expect(pending.cancelled).toBeFalse();
     pending.flush({ ...image, status: 'PROCESSING' });
 
-    tick(1000);
-    http.expectOne(summary).flush({ ...image, status: 'COMPLETED' });
     tick(3000);
+    http.expectOne(summary).flush({ ...image, status: 'COMPLETED' });
+    tick(6000);
     http.expectNone(summary);
     expect(seen).toEqual(['PROCESSING', 'COMPLETED']);
     expect(complete).toHaveBeenCalledTimes(1);

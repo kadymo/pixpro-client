@@ -16,9 +16,12 @@ import {
   EMPTY,
   Subject,
   catchError,
+  concat,
+  distinctUntilChanged,
   exhaustMap,
   finalize,
   map,
+  merge,
   of,
   skip,
   startWith,
@@ -44,7 +47,7 @@ import {
   lucideSparkles,
   lucideX,
 } from '@ng-icons/lucide';
-import { JobAcceptedResponse } from '../../api/generated/openapi.types';
+import { AiModelType, JobAcceptedResponse } from '../../api/generated/openapi.types';
 import {
   IMAGE_STATUS_LABELS,
   ImageResponse,
@@ -55,6 +58,8 @@ import {
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageSourcePipe } from '../../services/image/image-source.pipe';
 import { ImageService } from '../../services/image/image.service';
+import { NotificationSocketService } from '../../services/notifications/notification-socket.service';
+import type { RealtimeNotificationEvent } from '../../models/notification.model';
 import {
   CustomSelectComponent,
   type SelectOption,
@@ -69,6 +74,19 @@ type ViewMode = 'grid' | 'list';
 type PreviewTab = 'original' | 'result';
 
 const MAX_PROCESSING_SELECTION = 10;
+const FALLBACK_POLL_INTERVAL_MS = 3000;
+
+function isImageStatus(value: unknown): value is ImageStatus {
+  return typeof value === 'string' && value in IMAGE_STATUS_LABELS;
+}
+
+function isAiModelType(value: unknown): value is AiModelType {
+  return (
+    value === 'ENHANCE' ||
+    value === 'OBJECT_DETECTION' ||
+    value === 'ARTISTIC_EFFECT'
+  );
+}
 
 @Component({
   selector: 'app-gallery',
@@ -109,6 +127,9 @@ const MAX_PROCESSING_SELECTION = 10;
 export class GalleryComponent {
   private readonly imageService = inject(ImageService);
   private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationSocketService, {
+    optional: true,
+  });
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly previewDialog =
@@ -300,6 +321,124 @@ export class GalleryComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((tags) => this.tagCatalog.set(tags));
+
+    // US-3.2: atualizações em tempo real via WebSocket (sem polling quando conectado).
+    if (this.notifications) {
+      this.auth.currentUser$
+        .pipe(
+          switchMap((user) =>
+            user?.token && this.notifications
+              ? merge(
+                  this.notifications.imageStatusUpdated$,
+                  this.notifications.jobStatusChanged$,
+                )
+              : EMPTY,
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((event) => this.applyRealtimeEvent(event));
+
+      // Ao reconectar após fallback, sincroniza silenciosamente a página atual.
+      this.auth.currentUser$
+        .pipe(
+          switchMap((user) =>
+            user?.token && this.notifications
+              ? this.notifications.reconnected$
+              : EMPTY,
+          ),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe(() => {
+          this.pageRequests.next({
+            page: this.requestedPage,
+            preserveExisting: true,
+          });
+        });
+    }
+  }
+
+  private applyRealtimeEvent(event: RealtimeNotificationEvent): void {
+    const nextStatus = event.payload.currentStatus;
+    if (!isImageStatus(nextStatus)) {
+      return;
+    }
+
+    const imageId = event.payload.imageId;
+    const isPresentInList = this.images().some((img) => img.id === imageId);
+    const isSelectedInPreview = this.selectedImage()?.id === imageId;
+
+    const patchImage = (image: ImageSummary): ImageSummary => {
+      if (image.id !== imageId) return image;
+      return {
+        ...image,
+        status: nextStatus,
+        ...(event.payload.jobId ? { latestJobId: event.payload.jobId } : {}),
+        ...(event.payload.modelId ? { modelId: event.payload.modelId } : {}),
+        ...(isAiModelType(event.payload.modelType)
+          ? { modelType: event.payload.modelType }
+          : {}),
+        errorMessage:
+          nextStatus === 'FAILED'
+            ? (event.payload.errorMessage ?? image.errorMessage ?? null)
+            : nextStatus === 'COMPLETED' || nextStatus === 'QUEUED' || nextStatus === 'PROCESSING'
+              ? null
+              : image.errorMessage,
+      };
+    };
+
+    if (isPresentInList) {
+      this.images.update((items) => items.map(patchImage));
+    }
+
+    if (isSelectedInPreview) {
+      this.selectedImage.update((selected) =>
+        selected ? patchImage(selected) : null,
+      );
+    }
+
+    // Quando o processamento conclui, busca uma única vez o resumo da imagem
+    // para carregar resultUrl assinada e resultMetadata sem polling contínuo.
+    if (
+      nextStatus === 'COMPLETED' &&
+      (isPresentInList || isSelectedInPreview) &&
+      typeof this.imageService.getImageSummary === 'function'
+    ) {
+      this.imageService
+        .getImageSummary(imageId)
+        .pipe(
+          timeout({ first: 8000 }),
+          catchError(() => EMPTY),
+          takeUntilDestroyed(this.destroyRef),
+        )
+        .subscribe((summary) => {
+          this.images.update((items) =>
+            items.map((item) =>
+              item.id === imageId ? { ...item, ...summary } : item,
+            ),
+          );
+          this.selectedImage.update((selected) => {
+            if (!selected || selected.id !== imageId) return selected;
+            if (summary.resultUrl && !selected.resultUrl) {
+              this.previewTab.set('result');
+            }
+            return { ...selected, ...summary };
+          });
+        });
+    }
+
+    // Se houver filtro de status ativo e a imagem entrou ou saiu do filtro,
+    // recarrega silenciosamente a página atual para manter a paginação correta.
+    const activeStatusFilter = this.status();
+    if (
+      activeStatusFilter &&
+      ((isPresentInList && nextStatus !== activeStatusFilter) ||
+        (!isPresentInList && nextStatus === activeStatusFilter))
+    ) {
+      this.pageRequests.next({
+        page: this.requestedPage,
+        preserveExisting: true,
+      });
+    }
   }
 
   private watchPage(page: number, preserveExisting = false) {
@@ -312,39 +451,42 @@ export class GalleryComponent {
     const projectId = this.projectId();
     const tag = this.tag();
 
-    return timer(0, 2000).pipe(
-      exhaustMap(() =>
-        this.imageService
-          .getAllImages(
-            page,
-            this.pageSize,
-            status,
-            projectId,
-            tag,
-          )
-          .pipe(
-            timeout({ first: 8000 }),
-            map((response) => ({
-              kind: 'loaded',
-              response,
-            }) as const),
-            catchError((error: unknown) => {
-              const expired =
-                error instanceof HttpErrorResponse &&
-                [401, 403].includes(error.status);
+    const fetchPageOnce = () =>
+      this.imageService
+        .getAllImages(page, this.pageSize, status, projectId, tag)
+        .pipe(
+          timeout({ first: 8000 }),
+          map((response) => ({ kind: 'loaded', response }) as const),
+          catchError((error: unknown) => {
+            const expired =
+              error instanceof HttpErrorResponse &&
+              [401, 403].includes(error.status);
 
-              return of(
-                expired
-                  ? ({ kind: 'expired' } as const)
-                  : ({ kind: 'error' } as const),
-              );
-            }),
+            return of(
+              expired
+                ? ({ kind: 'expired' } as const)
+                : ({ kind: 'error' } as const),
+            );
+          }),
+        );
+
+    const triggers$ = this.notifications
+      ? concat(
+          of(0),
+          this.notifications.fallbackActive$.pipe(
+            distinctUntilChanged(),
+            switchMap((fallbackActive) =>
+              fallbackActive
+                ? timer(FALLBACK_POLL_INTERVAL_MS, FALLBACK_POLL_INTERVAL_MS)
+                : EMPTY,
+            ),
           ),
-      ),
-      takeWhile(
-        (result) => result.kind !== 'expired',
-        true,
-      ),
+        )
+      : timer(0, FALLBACK_POLL_INTERVAL_MS);
+
+    return triggers$.pipe(
+      exhaustMap(() => fetchPageOnce()),
+      takeWhile((result) => result.kind !== 'expired', true),
     );
   }
 
