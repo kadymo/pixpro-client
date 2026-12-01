@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import {
   EMPTY,
   Subject,
@@ -23,21 +24,12 @@ import { lucideChevronDown, lucideFolderKanban } from '@ng-icons/lucide';
 import { Project } from '../../models/project.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ProjectService } from '../../services/project/project.service';
-import { ProjectFormComponent } from '../project-form/project-form.component';
-import { ProjectDeleteDialogComponent } from '../project-delete-dialog/project-delete-dialog.component';
 import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
-import { SuccessCheckComponent } from '../success-check/success-check.component';
 
 @Component({
   selector: 'app-project-sidebar',
   standalone: true,
-  imports: [
-    NgIcon,
-    ProjectFormComponent,
-    ProjectDeleteDialogComponent,
-    AnimateOnChangeDirective,
-    SuccessCheckComponent,
-  ],
+  imports: [RouterLink, NgIcon, AnimateOnChangeDirective],
   viewProviders: [
     provideIcons({
       lucideChevronDown,
@@ -55,17 +47,11 @@ export class ProjectSidebarComponent {
 
   readonly selectedProjectId = input<string | undefined>();
   readonly projectSelected = output<string | undefined>();
-  readonly projectDeleted = output<string>();
 
   readonly projects = signal<Project[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
   readonly signedIn = signal(false);
-
-  readonly editorOpen = signal(false);
-  readonly editingProject = signal<Project | null>(null);
-  readonly deleteTarget = signal<Project | null>(null);
-  readonly notice = signal<string | null>(null);
   readonly mobileExpanded = signal(false);
 
   readonly activeFilterLabel = computed(() => {
@@ -79,9 +65,6 @@ export class ProjectSidebarComponent {
     this.auth.currentUser$
       .pipe(
         switchMap((user) => {
-          this.closeEditor();
-          this.closeDelete();
-          this.notice.set(null);
           this.projects.set([]);
           this.error.set(null);
           this.loading.set(false);
@@ -101,7 +84,6 @@ export class ProjectSidebarComponent {
                   this.error.set(
                     'Não foi possível carregar os projetos.',
                   );
-
                   return of(null);
                 }),
               );
@@ -130,78 +112,5 @@ export class ProjectSidebarComponent {
   select(projectId?: string): void {
     this.mobileExpanded.set(false);
     this.projectSelected.emit(projectId);
-  }
-
-  openCreate(): void {
-    if (this.editorOpen() || this.deleteTarget()) return;
-
-    this.mobileExpanded.set(true);
-    this.editingProject.set(null);
-    this.notice.set(null);
-    this.editorOpen.set(true);
-  }
-
-  openEdit(project: Project): void {
-    if (this.editorOpen() || this.deleteTarget()) return;
-
-    this.mobileExpanded.set(true);
-    this.editingProject.set(project);
-    this.notice.set(null);
-    this.editorOpen.set(true);
-  }
-
-  closeEditor(): void {
-    this.editorOpen.set(false);
-    this.editingProject.set(null);
-  }
-
-  onProjectSaved(project: Project): void {
-    const editing = this.editingProject() !== null;
-
-    this.projects.update((projects) => {
-      const exists = projects.some(
-        (item) => item.id === project.id,
-      );
-
-      return exists
-        ? projects.map((item) =>
-          item.id === project.id ? project : item,
-        )
-        : [...projects, project];
-    });
-
-    this.closeEditor();
-
-    this.notice.set(
-      editing ? 'Projeto atualizado.' : 'Projeto criado.',
-    );
-
-    this.reload();
-  }
-
-  openDelete(project: Project): void {
-    if (this.editorOpen() || this.deleteTarget()) return;
-
-    this.notice.set(null);
-    this.deleteTarget.set(project);
-  }
-
-  closeDelete(): void {
-    this.deleteTarget.set(null);
-  }
-
-  onProjectDeleted(projectId: string): void {
-    this.projects.update((projects) =>
-      projects.filter((project) => project.id !== projectId),
-    );
-
-    this.closeDelete();
-
-    this.notice.set(
-      'Projeto excluído. As imagens foram preservadas; a galeria será sincronizada.',
-    );
-
-    this.projectDeleted.emit(projectId);
-    this.reload();
   }
 }

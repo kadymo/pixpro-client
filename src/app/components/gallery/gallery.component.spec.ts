@@ -403,66 +403,6 @@ describe('GalleryComponent', () => {
     fixture.destroy();
   }));
 
-  it('volta para todas as imagens quando o projeto selecionado é excluído', fakeAsync(() => {
-    service.getAllImages.and.returnValue(
-      of(pageWith('COMPLETED')),
-    );
-
-    const fixture = TestBed.createComponent(GalleryComponent);
-    const component = fixture.componentInstance;
-    const projectId = '976f3e0e-1d9e-40c0-8eb8-04e263224ac5';
-
-    tick(0);
-
-    component.setProject(projectId);
-    tick(0);
-
-    component.onProjectDeleted(projectId);
-    tick(0);
-
-    expect(component.projectId()).toBeUndefined();
-
-    expect(service.getAllImages.calls.mostRecent().args).toEqual([
-      1,
-      20,
-      undefined,
-      undefined,
-      undefined,
-    ]);
-
-    fixture.destroy();
-  }));
-
-  it('mantém outro projeto selecionado após uma exclusão', fakeAsync(() => {
-    service.getAllImages.and.returnValue(
-      of(pageWith('COMPLETED')),
-    );
-
-    const fixture = TestBed.createComponent(GalleryComponent);
-    const component = fixture.componentInstance;
-    const selectedId = '976f3e0e-1d9e-40c0-8eb8-04e263224ac5';
-
-    tick(0);
-
-    component.setProject(selectedId);
-    tick(0);
-
-    component.onProjectDeleted(
-      '58472e33-1a15-45e9-afb2-8c92f38e3381',
-    );
-    tick(0);
-
-    expect(component.projectId()).toBe(selectedId);
-    expect(service.getAllImages.calls.mostRecent().args).toEqual([
-      1,
-      20,
-      undefined,
-      selectedId,
-      undefined,
-    ]);
-
-    fixture.destroy();
-  }));
 
   it('continua sincronizando imagens concluídas e para ao destruir a galeria', fakeAsync(() => {
     service.getAllImages.and.returnValue(
@@ -482,77 +422,41 @@ describe('GalleryComponent', () => {
     expect(service.getAllImages).toHaveBeenCalledTimes(2);
   }));
 
-  it('seleciona e desmarca uma imagem para projeto', fakeAsync(() => {
+  it('exibe seleção para IA sem controles de organização de projetos', fakeAsync(() => {
     service.getAllImages.and.returnValue(
       of(pageWith('COMPLETED')),
     );
 
     const fixture = TestBed.createComponent(GalleryComponent);
-    const component = fixture.componentInstance;
 
     tick(0);
+    fixture.detectChanges();
 
-    const image = component.images()[0];
+    const root = fixture.nativeElement as HTMLElement;
 
-    component.toggleProjectSelection(image);
+    expect(
+      root.querySelector('input[aria-label^="Selecionar para IA:"]'),
+    ).not.toBeNull();
 
-    expect(component.isSelectedForProject(image.id)).toBeTrue();
-    expect(component.selectedProjectImages().length).toBe(1);
+    expect(
+      root.querySelector('input[aria-label^="Selecionar para projeto:"]'),
+    ).toBeNull();
 
-    component.toggleProjectSelection(image);
+    expect(
+      root.querySelector('app-project-image-actions'),
+    ).toBeNull();
 
-    expect(component.selectedProjectImages()).toEqual([]);
+    expect(
+      root.querySelector('app-project-sidebar'),
+    ).not.toBeNull();
+
+    expect(
+      root.querySelector('a[href="/projects"]'),
+    ).not.toBeNull();
 
     fixture.destroy();
   }));
 
-  it('limpa a seleção ao trocar o projeto', fakeAsync(() => {
-    service.getAllImages.and.returnValue(
-      of(pageWith('COMPLETED')),
-    );
-
-    const fixture = TestBed.createComponent(GalleryComponent);
-    const component = fixture.componentInstance;
-
-    tick(0);
-
-    component.toggleProjectSelection(component.images()[0]);
-    component.setProject('none');
-
-    tick(0);
-
-    expect(component.selectedProjectImages()).toEqual([]);
-
-    fixture.destroy();
-  }));
-
-  it('mantém selecionadas as imagens com operações não confirmadas', fakeAsync(() => {
-    service.getAllImages.and.returnValue(
-      of(pageWith('COMPLETED')),
-    );
-
-    const fixture = TestBed.createComponent(GalleryComponent);
-    const component = fixture.componentInstance;
-
-    tick(0);
-
-    const first = component.images()[0];
-    const second = { ...first, id: 'second-image' };
-
-    component.selectedProjectImages.set([first, second]);
-
-    component.onProjectImagesChanged({
-      imageIds: [first.id],
-      message: 'Uma remoção confirmada.',
-    });
-
-    expect(component.selectedProjectImages()).toEqual([second]);
-    expect(component.organizationMessage()).toBe(
-      'Uma remoção confirmada.',
-    );
-
-    fixture.destroy();
-  }));
 
   describe('seleção múltipla para IA (S-2.3)', () => {
     function setup(count: number) {

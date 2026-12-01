@@ -2,7 +2,6 @@
   <app-project-sidebar
     [selectedProjectId]="projectId()"
     (projectSelected)="setProject($event)"
-    (projectDeleted)="onProjectDeleted($event)"
   />
 
   <section class="min-w-0 w-full space-y-5 sm:space-y-6">
@@ -121,68 +120,6 @@
         </div>
       }
 
-      <!-- Seleção para projetos -->
-      <section
-        aria-label="Seleção para projetos"
-        class="t-card-resize space-y-3 rounded-xl border border-neutral-200 bg-white p-3.5 sm:p-4"
-      >
-        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-semibold text-neutral-900">
-              Organizar em projetos
-            </h2>
-
-            <p class="mt-1 text-xs text-neutral-500">
-              <span [tAnimateOnChange]="selectedProjectImages().length" tAnimateClass="t-number-pop">
-                {{ selectedProjectImages().length }}
-              </span>
-              selecionada(s) para projetos.
-            </p>
-          </div>
-
-          <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              (click)="selectVisibleImagesForProject()"
-              [disabled]="loading() || filteredImages().length === 0"
-              class="w-full sm:w-auto rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 t-press"
-            >
-              Selecionar imagens visíveis
-            </button>
-
-            @if (selectedProjectImages().length > 0) {
-              <button
-                type="button"
-                (click)="clearProjectSelection()"
-                class="t-panel-reveal text-center sm:text-left text-sm font-medium text-neutral-600 underline hover:text-neutral-900"
-              >
-                Limpar seleção de projetos
-              </button>
-            }
-          </div>
-        </div>
-
-        @if (projectSelectionError(); as message) {
-          <p role="alert" class="t-panel-reveal t-error-shake text-sm text-red-700">
-            {{ message }}
-          </p>
-        }
-
-        @if (organizationMessage(); as message) {
-          <div role="status" class="t-panel-reveal flex items-center gap-2 text-sm text-emerald-700">
-            <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
-            <span>{{ message }}</span>
-          </div>
-        }
-
-        @if (selectedProjectImages().length > 0) {
-          <app-project-image-actions
-            [images]="selectedProjectImages()"
-            (changed)="onProjectImagesChanged($event)"
-          />
-        }
-      </section>
-
       <!-- Seleção para processamento por IA -->
       <section
         aria-label="Seleção para processamento por IA"
@@ -296,17 +233,7 @@
             @for (image of filteredImages(); track image.id) {
               <li class="t-card-hover flex min-w-0 flex-col justify-between overflow-hidden rounded-xl border border-neutral-200 bg-white">
                 <!-- Seleções independentes -->
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-neutral-100 px-3 py-2">
-                  <label class="flex cursor-pointer items-center gap-2 py-0.5 text-xs font-medium text-neutral-600">
-                    <input
-                      type="checkbox"
-                      [checked]="isSelectedForProject(image.id)"
-                      (change)="toggleProjectSelection(image)"
-                      [attr.aria-label]="'Selecionar para projeto: ' + image.originalFilename"
-                    />
-                    Projeto
-                  </label>
-
+                <div class="border-b border-neutral-100 px-3 py-2">
                   <label class="flex cursor-pointer items-center gap-2 py-0.5 text-xs font-medium text-neutral-600">
                     <input
                       type="checkbox"
@@ -318,7 +245,7 @@
                       (change)="toggleProcessingSelection(image, $event)"
                       [attr.aria-label]="'Selecionar para IA: ' + image.originalFilename"
                     />
-                    IA
+                    Selecionar para IA
                   </label>
                 </div>
 
