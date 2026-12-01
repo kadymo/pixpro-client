@@ -36,6 +36,7 @@ import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideChevronLeft,
   lucideChevronRight,
+  lucideColumns2,
   lucideExternalLink,
   lucideEye,
   lucideFilter,
@@ -51,7 +52,9 @@ import {
 import { AiModelType, JobAcceptedResponse } from '../../api/generated/openapi.types';
 import {
   IMAGE_STATUS_LABELS,
-  ImageResponse, ImageResult,
+  ImageDetail,
+  ImageResponse,
+  ImageResult,
   ImageStatus,
   ImageSummary,
   TagCount,
@@ -66,6 +69,7 @@ import {
   CustomSelectComponent,
   type SelectOption,
 } from '../custom-select/custom-select.component';
+import { ImageCompareViewerComponent } from '../image-compare-viewer/image-compare-viewer.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { ProcessingProgressBarComponent } from '../processing-progress/processing-progress-bar.component';
 import { ShareLinkDialogComponent } from '../share-link-dialog/share-link-dialog.component';
@@ -106,6 +110,7 @@ function isAiModelType(value: unknown): value is AiModelType {
     StatusBadgeComponent,
     ProcessingProgressBarComponent,
     ProcessPanelComponent,
+    ImageCompareViewerComponent,
     ShareLinkDialogComponent,
     ProjectSidebarComponent,
     AnimateOnChangeDirective,
@@ -123,6 +128,7 @@ function isAiModelType(value: unknown): value is AiModelType {
       lucideChevronRight,
       lucideX,
       lucideImage,
+      lucideColumns2,
       lucideExternalLink,
       lucideRefreshCw,
       lucideShare2,
@@ -199,6 +205,7 @@ export class GalleryComponent {
   readonly selectedImage = signal<ImageSummary | null>(null);
   readonly previewTab = signal<PreviewTab>('result');
   // Resultados da imagem aberta (GET /images/:id).
+  readonly selectedImageDetail = signal<ImageDetail | null>(null);
   readonly results = signal<ImageResult[]>([]);
   readonly resultsLoading = signal(false);
   readonly resultsError = signal<string | null>(null);
@@ -210,6 +217,13 @@ export class GalleryComponent {
   readonly shareTarget = signal<{
     image: ImageSummary;
     result: ImageResult;
+  } | null>(null);
+
+  // Imagem encaminhada ao visualizador de comparação.
+  readonly compareTarget = signal<{
+    image: ImageSummary;
+    detail: ImageDetail | null;
+    initialResultId: string | null;
   } | null>(null);
 
   readonly brokenThumbnails = signal(new Map<string, string>());
@@ -373,6 +387,7 @@ export class GalleryComponent {
         if (this.selectedImage()?.id !== id) return;
 
         if (detail) {
+          this.selectedImageDetail.set(detail);
           this.results.set(detail.results ?? []);
           this.resultsError.set(null);
         } else if (failed) {
@@ -696,6 +711,7 @@ export class GalleryComponent {
     this.previewTab.set(
       image.resultUrl ? 'result' : 'original',
     );
+    this.selectedImageDetail.set(null);
     this.results.set([]);
     this.resultsError.set(null);
     this.resultRequests.next(image.id);
@@ -710,6 +726,7 @@ export class GalleryComponent {
     }
 
     this.selectedImage.set(null);
+    this.selectedImageDetail.set(null);
     this.results.set([]);
   }
 
@@ -733,6 +750,26 @@ export class GalleryComponent {
 
   closeShareDialog(): void {
     this.shareTarget.set(null);
+  }
+
+  openCompareViewer(
+    image: ImageSummary,
+    initialResultId: string | null = null,
+    event?: Event,
+  ): void {
+    event?.stopPropagation();
+
+    const detail = this.selectedImageDetail();
+    this.closeImage();
+    this.compareTarget.set({
+      image,
+      detail: detail?.id === image.id ? detail : null,
+      initialResultId,
+    });
+  }
+
+  closeCompareViewer(): void {
+    this.compareTarget.set(null);
   }
 
   isSelectedForProcessing(image: ImageSummary): boolean {
