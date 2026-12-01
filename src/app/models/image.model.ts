@@ -54,6 +54,24 @@ export interface ImageSummary {
   errorMessage?: string | null;
 }
 
+export interface ImageResult {
+  id: string;
+  jobId: string;
+  modelId: string | null;
+  modelType: AiModelType | null;
+  thumbnailUrl: string;
+  mimeType: string | null;
+  sizeBytes: number | null;
+  width: number | null;
+  height: number | null;
+  detections: DetectedObjectItem[] | null;
+  createdAt: string;
+}
+
+export interface ImageDetail extends ImageSummary {
+  results: ImageResult[];
+}
+
 export interface TagCount {
   tag: string;
   imageCount: number;

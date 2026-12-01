@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
-import { ImageStatus, ImageSummary } from '../../models/image.model';
+import {ImageDetail, ImageStatus, ImageSummary} from '../../models/image.model';
 import { AuthService } from '../auth/auth.service';
 import { ImageService } from './image.service';
 
@@ -145,5 +145,18 @@ describe('ImageService', () => {
     expect(render).toHaveBeenCalledOnceWith('blob:miniatura');
     subscription.unsubscribe();
     expect(revoke).toHaveBeenCalledOnceWith('blob:miniatura');
+  });
+  it('busca o detalhe da imagem com os resultados', () => {
+    const detail: ImageDetail = { ...image, results: [] };
+    let received: ImageDetail | undefined;
+
+    service.getImage('photo').subscribe((value) => (received = value));
+
+    const request = http.expectOne(`${api}/photo`);
+    expect(request.request.method).toBe('GET');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer test-token');
+    request.flush(detail);
+
+    expect(received).toEqual(detail);
   });
 });

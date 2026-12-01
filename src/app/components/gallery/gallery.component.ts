@@ -47,7 +47,7 @@ import {
 import { JobAcceptedResponse } from '../../api/generated/openapi.types';
 import {
   IMAGE_STATUS_LABELS,
-  ImageResponse,
+  ImageResponse, ImageResult,
   ImageStatus,
   ImageSummary,
   TagCount,
@@ -120,6 +120,7 @@ export class GalleryComponent {
 
   private requestedPage = 1;
   private readonly tagRefreshes = new Subject<void>();
+  private readonly resultRequests = new Subject<string>();
   private pendingTags: { imageId: string; tags: string[] } | null = null;
 
   readonly images = signal<ImageSummary[]>([]);
@@ -164,6 +165,10 @@ export class GalleryComponent {
   // Imagem aberta no modal de prévia.
   readonly selectedImage = signal<ImageSummary | null>(null);
   readonly previewTab = signal<PreviewTab>('result');
+  // Resultados da imagem aberta (GET /images/:id).
+  readonly results = signal<ImageResult[]>([]);
+  readonly resultsLoading = signal(false);
+  readonly resultsError = signal<string | null>(null);
 
   // Imagens encaminhadas ao painel de processamento.
   readonly processTargetImages = signal<ImageSummary[] | null>(null);
@@ -264,6 +269,8 @@ export class GalleryComponent {
 
 
         // Mantém atualizada a imagem aberta na prévia.
+        const previous = this.selectedImage();
+
         this.selectedImage.update((selected) => {
           if (!selected) return null;
 
@@ -277,6 +284,18 @@ export class GalleryComponent {
 
           return updated ?? selected;
         });
+
+        // Recarrega os resultados quando o job da imagem aberta avança.
+        const current = this.selectedImage();
+
+        if (
+          previous &&
+          current?.id === previous.id &&
+          (current.status !== previous.status ||
+            current.latestJobId !== previous.latestJobId)
+        ) {
+          this.resultRequests.next(current.id);
+        }
       });
 
     this.auth.currentUser$
@@ -296,6 +315,29 @@ export class GalleryComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((tags) => this.tagCatalog.set(tags));
+    this.resultRequests
+      .pipe(
+        switchMap((id) => {
+          this.resultsLoading.set(true);
+          return this.imageService.getImage(id).pipe(
+            timeout({ first: 8000 }),
+            map((detail) => ({ id, detail, failed: false })),
+            catchError(() => of({ id, detail: null, failed: true })),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ id, detail, failed }) => {
+        this.resultsLoading.set(false);
+        if (this.selectedImage()?.id !== id) return;
+
+        if (detail) {
+          this.results.set(detail.results ?? []);
+          this.resultsError.set(null);
+        } else if (failed) {
+          this.resultsError.set('Não foi possível carregar os resultados.');
+        }
+      });
   }
 
   private watchPage(page: number, preserveExisting = false) {
@@ -473,7 +515,9 @@ export class GalleryComponent {
     this.previewTab.set(
       image.resultUrl ? 'result' : 'original',
     );
-
+    this.results.set([]);
+    this.resultsError.set(null);
+    this.resultRequests.next(image.id);
     this.previewDialog()?.nativeElement.showModal();
   }
 
@@ -485,6 +529,7 @@ export class GalleryComponent {
     }
 
     this.selectedImage.set(null);
+    this.results.set([]);
   }
 
   openProcessPanel(image: ImageSummary, event?: Event): void {
