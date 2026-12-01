@@ -1,0 +1,218 @@
+<div
+  class="t-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-4 backdrop-blur-[2px]"
+  (click)="close()"
+>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="share-dialog-title"
+    (click)="$event.stopPropagation()"
+    class="t-modal flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl"
+  >
+    <!-- Cabeçalho -->
+    <div class="flex items-start justify-between gap-3 border-b border-neutral-200 px-4 py-3.5 sm:px-5 sm:py-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <ng-icon name="lucideShare2" size="16" class="text-neutral-900 shrink-0" aria-hidden="true" />
+          <h2 id="share-dialog-title" class="text-sm sm:text-base font-semibold text-neutral-900">
+            Compartilhar resultado
+          </h2>
+        </div>
+        <p class="mt-0.5 truncate text-xs text-neutral-500">
+          {{ image().originalFilename }} · {{ result().modelId ?? result().modelType ?? 'Resultado IA' }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="close()"
+        aria-label="Fechar diálogo de compartilhamento"
+        class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 hover:bg-neutral-100 t-press"
+      >
+        <ng-icon name="lucideX" size="15" aria-hidden="true" />
+      </button>
+    </div>
+
+    <!-- Corpo -->
+    <div class="flex-1 space-y-5 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+      <!-- Seção: gerar novo link -->
+      <section class="space-y-3" aria-label="Criar novo link protegido">
+        <div class="flex items-center gap-1.5 text-xs font-semibold text-neutral-800">
+          <ng-icon name="lucideClock" size="14" class="text-neutral-500" aria-hidden="true" />
+          <span>Validade do link</span>
+        </div>
+
+        <div
+          role="radiogroup"
+          aria-label="Validade do link de compartilhamento"
+          class="grid grid-cols-2 gap-2 sm:grid-cols-4"
+        >
+          @for (option of expirationOptions; track option.hours) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="selectedHours() === option.hours"
+              [attr.data-testid]="'share-expiry-' + option.hours"
+              (click)="selectHours(option.hours)"
+              [class]="
+                selectedHours() === option.hours
+                  ? 'rounded-lg border border-neutral-900 bg-neutral-900 px-3 py-2 text-xs font-semibold text-white transition-colors t-press'
+                  : 'rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:border-neutral-400 hover:bg-neutral-50 transition-colors t-press'
+              "
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+
+        <button
+          type="button"
+          data-testid="share-generate-btn"
+          [disabled]="creating()"
+          (click)="createLink()"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
+        >
+          <ng-icon name="lucideLink2" size="15" aria-hidden="true" />
+          <span>{{ creating() ? 'Gerando link…' : 'Gerar link protegido' }}</span>
+        </button>
+
+        @if (createError(); as err) {
+          <div
+            role="alert"
+            class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700"
+          >
+            <ng-icon name="lucideTriangleAlert" size="15" class="mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{{ err }}</span>
+          </div>
+        }
+
+        @if (createdLink(); as created) {
+          <div
+            data-testid="share-created-box"
+            class="t-panel-reveal space-y-2.5 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-emerald-900">
+                Link protegido gerado
+              </span>
+              <span class="text-[11px] text-emerald-700">
+                Expira em {{ created.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+              </span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                readonly
+                [value]="created.url"
+                aria-label="URL do link compartilhável"
+                data-testid="share-created-url"
+                class="min-w-0 flex-1 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-mono text-neutral-900 focus:outline-none"
+              />
+              <button
+                type="button"
+                data-testid="share-copy-btn"
+                (click)="copyCreatedUrl()"
+                class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-800 t-press"
+              >
+                <ng-icon [name]="copied() ? 'lucideCheck' : 'lucideCopy'" size="14" aria-hidden="true" />
+                <span>{{ copied() ? 'Copiado!' : 'Copiar' }}</span>
+              </button>
+            </div>
+
+            <p class="text-[11px] text-emerald-800">
+              Guarde este link agora: por segurança, a URL completa é exibida apenas uma vez e dá acesso somente a este resultado.
+            </p>
+          </div>
+        }
+      </section>
+
+      <!-- Seção: links ativos da imagem -->
+      <section class="space-y-2.5 border-t border-neutral-200 pt-4" aria-labelledby="share-active-links-title">
+        <div class="flex items-center justify-between gap-2">
+          <h3 id="share-active-links-title" class="text-xs font-semibold text-neutral-800">
+            Links ativos ({{ activeLinks().length }})
+          </h3>
+
+          <button
+            type="button"
+            (click)="loadLinks()"
+            [disabled]="loadingLinks()"
+            class="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-900 disabled:opacity-50"
+          >
+            <ng-icon name="lucideRefreshCw" size="12" aria-hidden="true" />
+            <span>Atualizar</span>
+          </button>
+        </div>
+
+        @if (linksError(); as message) {
+          <p role="alert" class="text-xs text-red-700">{{ message }}</p>
+        } @else if (loadingLinks() && links().length === 0) {
+          <p role="status" class="text-xs text-neutral-500">Carregando links…</p>
+        } @else if (activeLinks().length === 0) {
+          <p class="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 px-3 py-4 text-center text-xs text-neutral-500">
+            Nenhum link ativo para esta imagem.
+          </p>
+        } @else {
+          <ul class="space-y-2" data-testid="share-active-links-list">
+            @for (link of activeLinks(); track link.id) {
+              <li class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 rounded-xl border border-neutral-200 bg-neutral-50/70 p-3">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      Ativo
+                    </span>
+                    <span class="truncate text-xs font-medium text-neutral-900">
+                      {{ link.modelId ?? link.modelType ?? 'Resultado IA' }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-neutral-500">
+                    Expira em {{ link.expiresAt | date: 'dd/MM/yyyy HH:mm' }}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  [attr.data-testid]="'share-revoke-' + link.id"
+                  [disabled]="isRevoking(link.id)"
+                  (click)="revokeLink(link)"
+                  class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50 t-press"
+                >
+                  <ng-icon name="lucideTrash2" size="13" aria-hidden="true" />
+                  <span>{{ isRevoking(link.id) ? 'Revogando…' : 'Revogar' }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+
+        @if (inactiveLinks().length > 0) {
+          <details class="pt-1 text-xs text-neutral-500">
+            <summary class="cursor-pointer font-medium hover:text-neutral-800">
+              Links encerrados ({{ inactiveLinks().length }})
+            </summary>
+            <ul class="mt-2 space-y-1.5">
+              @for (link of inactiveLinks(); track link.id) {
+                <li class="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-[11px]">
+                  <span class="truncate text-neutral-700">
+                    {{ link.modelId ?? link.modelType ?? 'Resultado IA' }}
+                  </span>
+                  <span
+                    class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                    [class]="
+                      link.status === 'REVOKED'
+                        ? 'bg-red-50 text-red-700'
+                        : 'bg-neutral-100 text-neutral-600'
+                    "
+                  >
+                    {{ link.status === 'REVOKED' ? 'Revogado' : 'Expirado' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      </section>
+    </div>
+  </div>
+</div>

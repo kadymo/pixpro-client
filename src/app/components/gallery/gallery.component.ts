@@ -44,6 +44,7 @@ import {
   lucideList,
   lucideRefreshCw,
   lucideSearch,
+  lucideShare2,
   lucideSparkles,
   lucideX,
 } from '@ng-icons/lucide';
@@ -67,6 +68,7 @@ import {
 } from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
 import { ProcessingProgressBarComponent } from '../processing-progress/processing-progress-bar.component';
+import { ShareLinkDialogComponent } from '../share-link-dialog/share-link-dialog.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
 import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
@@ -104,6 +106,7 @@ function isAiModelType(value: unknown): value is AiModelType {
     StatusBadgeComponent,
     ProcessingProgressBarComponent,
     ProcessPanelComponent,
+    ShareLinkDialogComponent,
     ProjectSidebarComponent,
     AnimateOnChangeDirective,
     SuccessCheckComponent,
@@ -122,6 +125,7 @@ function isAiModelType(value: unknown): value is AiModelType {
       lucideImage,
       lucideExternalLink,
       lucideRefreshCw,
+      lucideShare2,
     }),
   ],
   templateUrl: './gallery.component.html',
@@ -201,6 +205,12 @@ export class GalleryComponent {
 
   // Imagens encaminhadas ao painel de processamento.
   readonly processTargetImages = signal<ImageSummary[] | null>(null);
+
+  // Resultado encaminhado ao diálogo de compartilhamento.
+  readonly shareTarget = signal<{
+    image: ImageSummary;
+    result: ImageResult;
+  } | null>(null);
 
   readonly brokenThumbnails = signal(new Map<string, string>());
 
@@ -712,6 +722,17 @@ export class GalleryComponent {
 
   closeProcessPanel(): void {
     this.processTargetImages.set(null);
+  }
+
+  openShareDialog(image: ImageSummary, result: ImageResult, event?: Event): void {
+    event?.stopPropagation();
+
+    this.closeImage();
+    this.shareTarget.set({ image, result });
+  }
+
+  closeShareDialog(): void {
+    this.shareTarget.set(null);
   }
 
   isSelectedForProcessing(image: ImageSummary): boolean {
