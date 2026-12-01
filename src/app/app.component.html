@@ -169,6 +169,7 @@
   <app-notification-toast-container />
 
   <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8 overflow-x-clip">
+    <app-realtime-status-banner />
     <div [tAnimateOnChange]="routeKey()" [tAnimateClass]="routeTransitionClass()">
       <router-outlet></router-outlet>
     </div>

@@ -33,6 +33,7 @@ import {
 import { AuthService } from './services/auth/auth.service';
 import { AnimateOnChangeDirective } from './directives/animate-change.directive';
 import { NotificationToastContainerComponent } from './components/notification-toast/notification-toast-container.component';
+import { RealtimeStatusBannerComponent } from './components/realtime-status/realtime-status-banner.component';
 
 const ROUTE_ORDER: Record<string, number> = {
   '/upload': 0,
@@ -53,6 +54,7 @@ const ROUTE_ORDER: Record<string, number> = {
     NgIcon,
     AnimateOnChangeDirective,
     NotificationToastContainerComponent,
+    RealtimeStatusBannerComponent,
   ],
   viewProviders: [
     provideIcons({
