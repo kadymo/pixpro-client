@@ -94,6 +94,12 @@
       </ng-container>
     </ol>
 
+    <app-processing-progress-bar
+      *ngIf="image.status === 'PROCESSING'"
+      [status]="image.status"
+      [progress]="progressFor(image.id)"
+    ></app-processing-progress-bar>
+
     <!-- Visualização Rápida do Resultado de Processamento (Melhoria ou Detecção) -->
     <div *ngIf="image.resultUrl" class="t-panel-reveal rounded-xl border border-emerald-200 bg-emerald-50/40 p-3.5 sm:p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">

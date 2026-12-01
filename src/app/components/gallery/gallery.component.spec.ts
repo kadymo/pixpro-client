@@ -12,6 +12,7 @@ import { GalleryComponent } from './gallery.component';
 import { JobAcceptedResponse } from '../../api/generated/openapi.types';
 import type {
   ImageStatusUpdatedEvent,
+  JobProgressedEvent,
   JobStatusChangedEvent,
 } from '../../models/notification.model';
 
@@ -74,6 +75,7 @@ describe('GalleryComponent', () => {
   let fallbackActive$: BehaviorSubject<boolean>;
   let imageStatusUpdated$: Subject<ImageStatusUpdatedEvent>;
   let jobStatusChanged$: Subject<JobStatusChangedEvent>;
+  let jobProgressed$: Subject<JobProgressedEvent>;
   let reconnected$: Subject<void>;
 
   beforeEach(() => {
@@ -81,6 +83,7 @@ describe('GalleryComponent', () => {
     fallbackActive$ = new BehaviorSubject<boolean>(false);
     imageStatusUpdated$ = new Subject<ImageStatusUpdatedEvent>();
     jobStatusChanged$ = new Subject<JobStatusChangedEvent>();
+    jobProgressed$ = new Subject<JobProgressedEvent>();
     reconnected$ = new Subject<void>();
 
     service = jasmine.createSpyObj<ImageService>('ImageService', [
@@ -117,6 +120,7 @@ describe('GalleryComponent', () => {
             fallbackActive$: fallbackActive$.asObservable(),
             imageStatusUpdated$: imageStatusUpdated$.asObservable(),
             jobStatusChanged$: jobStatusChanged$.asObservable(),
+            jobProgressed$: jobProgressed$.asObservable(),
             reconnected$: reconnected$.asObservable(),
           },
         },
@@ -673,6 +677,89 @@ describe('GalleryComponent', () => {
       tick(0);
 
       expect(fixture.componentInstance.selectedProcessingImages().length).toBe(0);
+      fixture.destroy();
+    }));
+
+    it('exibe barra de progresso ao receber job.progressed e mostra apenas "Processando…" sem barra quando não há progresso em memória (US-3.3)', fakeAsync(() => {
+      service.getAllImages.and.returnValue(of(pageWith('PROCESSING')));
+
+      const fixture = TestBed.createComponent(GalleryComponent);
+      const root = fixture.nativeElement as HTMLElement;
+
+      tick(0);
+      fixture.detectChanges();
+
+      // Sem evento job.progressed em memória (ex.: após reload), a barra some e o selo exibe "Processando…" sem percentual nem duplicação
+      expect(root.querySelector('[role="progressbar"]')).toBeNull();
+      expect(root.querySelector('[data-testid="processing-progress-percent"]')).toBeNull();
+      expect(root.querySelector('[data-status="PROCESSING"]')?.textContent?.trim()).toBe('Processando…');
+
+      // Ao receber job.progressed via WebSocket, exibe barra com percentual no cartão e na prévia
+      jobProgressed$.next({
+        type: 'job.progressed',
+        id: 'prog-1',
+        occurredAt: '2026-12-01T10:00:00Z',
+        payload: {
+          jobId: 'job-1',
+          imageId: 'photo',
+          userId: 'owner',
+          progress: 60,
+          occurredAt: '2026-12-01T10:00:00Z',
+        },
+      });
+      fixture.detectChanges();
+
+      const progressBar = root.querySelector('[role="progressbar"]');
+      expect(progressBar?.getAttribute('aria-valuenow')).toBe('60');
+      expect(root.querySelector('[data-testid="processing-progress-percent"]')?.textContent).toContain('60%');
+
+      fixture.destroy();
+    }));
+
+    it('exibe contador de lote ("X de 5 concluídas") e atualiza conforme os jobs concluem (US-3.3)', fakeAsync(() => {
+      const { fixture, boxes } = setup(5);
+      const component = fixture.componentInstance;
+      const root = fixture.nativeElement as HTMLElement;
+      boxes.forEach((box) => box.click());
+
+      const response: JobAcceptedResponse = {
+        jobId: 'job-0',
+        status: 'QUEUED',
+        queuedAt: '2026-12-01T10:00:00Z',
+        jobs: Array.from({ length: 5 }, (_, i) => ({
+          id: `job-${i}`,
+          jobId: `job-${i}`,
+          imageId: `photo-${i}`,
+          modelId: 'espcn-enhance',
+          modelType: 'ENHANCE' as const,
+          parameters: { scale: 2 },
+          status: 'QUEUED' as const,
+          sequence: 1,
+          queuedAt: '2026-12-01T10:00:00Z',
+        })),
+      };
+
+      component.onJobCreated(response);
+      fixture.detectChanges();
+
+      expect(root.querySelector('[data-testid="batch-progress-counter"]')?.textContent).toContain('0 de 5 concluídas');
+
+      for (let i = 0; i < 3; i++) {
+        jobStatusChanged$.next({
+          type: 'job.status_changed',
+          id: `evt-${i}`,
+          occurredAt: '2026-12-01T10:00:05Z',
+          payload: {
+            jobId: `job-${i}`,
+            imageId: `photo-${i}`,
+            userId: 'owner',
+            currentStatus: 'COMPLETED',
+          },
+        });
+      }
+      fixture.detectChanges();
+
+      expect(root.querySelector('[data-testid="batch-progress-counter"]')?.textContent).toContain('3 de 5 concluídas');
       fixture.destroy();
     }));
   });

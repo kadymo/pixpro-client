@@ -59,12 +59,14 @@ import { AuthService } from '../../services/auth/auth.service';
 import { ImageSourcePipe } from '../../services/image/image-source.pipe';
 import { ImageService } from '../../services/image/image.service';
 import { NotificationSocketService } from '../../services/notifications/notification-socket.service';
+import { ProcessingProgressService } from '../../services/processing/processing-progress.service';
 import type { RealtimeNotificationEvent } from '../../models/notification.model';
 import {
   CustomSelectComponent,
   type SelectOption,
 } from '../custom-select/custom-select.component';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
+import { ProcessingProgressBarComponent } from '../processing-progress/processing-progress-bar.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { ProjectSidebarComponent } from '../project-sidebar/project-sidebar.component';
 import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
@@ -100,6 +102,7 @@ function isAiModelType(value: unknown): value is AiModelType {
     NgIcon,
     CustomSelectComponent,
     StatusBadgeComponent,
+    ProcessingProgressBarComponent,
     ProcessPanelComponent,
     ProjectSidebarComponent,
     AnimateOnChangeDirective,
@@ -130,6 +133,7 @@ export class GalleryComponent {
   private readonly notifications = inject(NotificationSocketService, {
     optional: true,
   });
+  private readonly progressService = inject(ProcessingProgressService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly previewDialog =
@@ -206,6 +210,7 @@ export class GalleryComponent {
     signal<ReadonlySet<string>>(new Set());
 
   readonly batchSummary = signal<string | null>(null);
+  readonly activeBatch = this.progressService.batchProgress;
 
   readonly selectedProcessingImages = computed(() => {
     const ids = this.selectedProcessingIds();
@@ -291,6 +296,7 @@ export class GalleryComponent {
         this.error.set(null);
         this.images.set(items);
         this.meta.set(meta);
+        this.progressService.syncImages(items);
 
 
         // Mantém atualizada a imagem aberta na prévia.
@@ -790,6 +796,7 @@ export class GalleryComponent {
 
     const total = response.jobs.length;
 
+    this.progressService.registerBatch(response);
     this.batchSummary.set(
       `${total} ${total === 1 ? 'imagem' : 'imagens'} na fila`,
     );
@@ -801,6 +808,15 @@ export class GalleryComponent {
       page: this.requestedPage,
       preserveExisting: true,
     });
+  }
+
+  progressFor(imageId: string): number | null {
+    return this.progressService.getProgress(imageId);
+  }
+
+  dismissBatch(): void {
+    this.progressService.dismissBatch();
+    this.batchSummary.set(null);
   }
 
 

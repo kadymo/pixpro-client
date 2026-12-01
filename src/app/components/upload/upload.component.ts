@@ -32,7 +32,9 @@ import {
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageSourcePipe } from '../../services/image/image-source.pipe';
 import { ImageService } from '../../services/image/image.service';
+import { ProcessingProgressService } from '../../services/processing/processing-progress.service';
 import { ProcessPanelComponent } from '../process-panel/process-panel.component';
+import { ProcessingProgressBarComponent } from '../processing-progress/processing-progress-bar.component';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 import { AnimateOnChangeDirective } from '../../directives/animate-change.directive';
 import { SuccessCheckComponent } from '../success-check/success-check.component';
@@ -58,6 +60,7 @@ interface SelectedUpload {
     ImageSourcePipe,
     NgIcon,
     StatusBadgeComponent,
+    ProcessingProgressBarComponent,
     ProcessPanelComponent,
     AnimateOnChangeDirective,
     SuccessCheckComponent,
@@ -105,6 +108,7 @@ export class UploadComponent {
   }
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly progressService = inject(ProcessingProgressService);
   private uploadSub?: Subscription;
   private statusSub?: Subscription;
   private readonly batchStatusSubs = new Map<string, Subscription>();
@@ -397,6 +401,10 @@ export class UploadComponent {
     if (stepPosition < position || status === 'COMPLETED') return 'done';
     if (stepPosition > position) return 'pending';
     return status === 'FAILED' ? 'failed' : 'current';
+  }
+
+  progressFor(imageId: string): number | null {
+    return this.progressService.getProgress(imageId);
   }
 
   goToLogin() {

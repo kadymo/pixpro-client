@@ -168,10 +168,55 @@
           </p>
         }
 
-        @if (batchSummary(); as message) {
+        @if (activeBatch(); as batch) {
+          <div
+            role="status"
+            data-testid="batch-progress-banner"
+            class="t-panel-reveal space-y-2 rounded-xl border border-violet-200 bg-violet-50/70 p-3 sm:p-3.5"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 text-sm font-medium text-violet-950">
+                @if (batch.isDone && batch.failed === 0) {
+                  <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
+                }
+                <span data-testid="batch-progress-counter">{{ batch.counterLabel }}</span>
+                @if (batch.failed > 0) {
+                  <span class="text-xs font-medium text-red-700">
+                    ({{ batch.failed }} {{ batch.failed === 1 ? 'falhou' : 'falharam' }})
+                  </span>
+                }
+              </div>
+
+              @if (batch.isDone) {
+                <button
+                  type="button"
+                  (click)="dismissBatch()"
+                  class="text-xs font-medium text-violet-800 underline hover:text-violet-950"
+                >
+                  Dispensar
+                </button>
+              }
+            </div>
+
+            <div
+              role="progressbar"
+              aria-label="Andamento do lote de processamento"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              [attr.aria-valuenow]="batch.percent"
+              class="h-2 w-full overflow-hidden rounded-full bg-violet-200/80"
+            >
+              <div
+                class="h-full rounded-full transition-[width] duration-300 ease-out"
+                [class]="batch.isDone && batch.failed === 0 ? 'bg-emerald-600' : 'bg-violet-600'"
+                [style.width.%]="batch.percent"
+              ></div>
+            </div>
+          </div>
+        } @else if (batchSummary()) {
           <div role="status" class="t-panel-reveal flex items-center gap-2 text-sm text-emerald-700">
             <app-success-check sizeClass="h-5 w-5 bg-emerald-100 text-emerald-700" [iconSize]="12" />
-            <span>{{ message }}</span>
+            <span>{{ batchSummary() }}</span>
           </div>
         }
       </section>
@@ -307,8 +352,15 @@
                       </time>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                      <app-status-badge [status]="image.status" />
+                    <div class="space-y-1.5 pt-1">
+                      <div class="flex flex-wrap items-center justify-between gap-2">
+                        <app-status-badge [status]="image.status" />
+                      </div>
+                      <app-processing-progress-bar
+                        [status]="image.status"
+                        [progress]="progressFor(image.id)"
+                        [compact]="true"
+                      />
                     </div>
                   </div>
                 </button>
@@ -433,6 +485,15 @@
         @if (selectedImage(); as image) {
           @let original = image.url | imageSource | async;
           @let processed = (image.resultUrl || '') | imageSource | async;
+
+          @if (image.status === 'PROCESSING' && progressFor(image.id) !== null) {
+            <div class="border-b border-neutral-200 bg-violet-50/50 px-3.5 sm:px-4 py-2.5">
+              <app-processing-progress-bar
+                [status]="image.status"
+                [progress]="progressFor(image.id)"
+              />
+            </div>
+          }
 
           @if (image.resultUrl) {
             <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-neutral-200 bg-neutral-50 px-3.5 sm:px-4 py-2.5">
