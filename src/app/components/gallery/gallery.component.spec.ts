@@ -3,7 +3,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { User } from '../../models/auth.model';
-import { ImageResponse, ImageStatus } from '../../models/image.model';
+import {ImageResponse, ImageResult, ImageStatus} from '../../models/image.model';
 import { AuthService } from '../../services/auth/auth.service';
 import { ImageService } from '../../services/image/image.service';
 import { NotificationSocketService } from '../../services/notifications/notification-socket.service';
@@ -90,11 +90,13 @@ describe('GalleryComponent', () => {
       'listTags',
       'replaceTags',
       'waitForTags',
+      'getImage'
     ]);
 
     service.imageSource.and.returnValue(of(null));
     service.listTags.and.returnValue(of([]));
     service.getImageSummary.and.returnValue(of(pageWith('COMPLETED').items[0]));
+    service.getImage.and.returnValue(of({ ...pageOf(1).items[0], results: [] }));
     TestBed.configureTestingModule({
       imports: [GalleryComponent],
       providers: [
@@ -127,6 +129,53 @@ describe('GalleryComponent', () => {
       ],
     });
   });
+  it('carrega os resultados ao abrir a prévia e recarrega quando o status muda', fakeAsync(() => {
+    const result: ImageResult = {
+      id: 'result-1',
+      jobId: 'job-1',
+      modelId: 'yolo11n-detect',
+      modelType: 'OBJECT_DETECTION',
+      thumbnailUrl: '',
+      mimeType: 'image/png',
+      sizeBytes: 10,
+      width: 10,
+      height: 10,
+      detections: [{ class: 'pessoa', confidence: 0.9, bbox: [0, 0, 1, 1] }],
+      createdAt: '2026-11-19T12:05:00Z',
+    };
+    service.getAllImages.and.returnValues(
+      of(pageWith('PROCESSING')),
+      of(pageWith('COMPLETED')),
+    );
+    service.getImage.and.returnValue(
+      of({ ...pageWith('COMPLETED').items[0], results: [result] }),
+    );
+
+    const fixture = TestBed.createComponent(GalleryComponent);
+    const component = fixture.componentInstance;
+
+    tick(0);
+    fixture.detectChanges();
+    component.openImage(component.images()[0]);
+
+    expect(service.getImage).toHaveBeenCalledOnceWith('photo');
+    expect(component.results()).toEqual([result]);
+
+    imageStatusUpdated$.next({
+      type: 'image.status_updated',
+      id: '100',
+      occurredAt: '2026-11-19T12:05:00Z',
+      payload: {
+        imageId: 'photo',
+        userId: 'owner',
+        currentStatus: 'COMPLETED',
+      },
+    });
+    tick(0);
+    expect(service.getImage).toHaveBeenCalledTimes(2);
+
+    fixture.destroy();
+  }));
 
   it('atualiza o selo em tempo real via WebSocket sem fazer polling contínuo (US-3.2)', fakeAsync(() => {
     service.getAllImages.and.returnValue(of(pageWith('QUEUED')));
@@ -187,7 +236,6 @@ describe('GalleryComponent', () => {
 
   it('ativa polling de 3 s em modo fallback, preserva a lista durante falha transitória e para ao reconectar', fakeAsync(() => {
     fallbackActive$.next(true);
-
     service.getAllImages.and.returnValues(
       of(pageWith('QUEUED')),
       throwError(() => new HttpErrorResponse({ status: 503 })),

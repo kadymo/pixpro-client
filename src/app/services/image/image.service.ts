@@ -5,7 +5,15 @@ import {
   switchMap, take, takeUntil, takeWhile, throwError, timeout, timer,
 } from 'rxjs';
 import {
-  BatchUploadResult, IMAGE_STATUS_LABELS, ImageResponse, ImageStatus, ImageSummary, TagCount, TERMINAL_IMAGE_STATUSES, UploadEvent,
+  BatchUploadResult,
+  IMAGE_STATUS_LABELS,
+  ImageDetail,
+  ImageResponse,
+  ImageStatus,
+  ImageSummary,
+  TagCount,
+  TERMINAL_IMAGE_STATUSES,
+  UploadEvent,
 } from '../../models/image.model';
 import { baseURL } from '../../utils';
 import { AuthService } from '../auth/auth.service';
@@ -147,6 +155,12 @@ export class ImageService {
         tags.every((tag, index) => image.tags?.[index] === tag)),
       timeout({ first: 12_000 }),
       take(1),
+    );
+  }
+  getImage(id: string): Observable<ImageDetail> {
+    return this.http.get<ImageDetail>(
+      `${this.apiUrl}/${encodeURIComponent(id)}`,
+      { headers: this.authHeaders() },
     );
   }
 
