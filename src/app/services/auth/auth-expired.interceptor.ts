@@ -8,11 +8,13 @@ export const authExpiredInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: unknown) => {
-      const isAuthEndpoint =
-        req.url.includes('/auth/login') || req.url.includes('/auth/register');
+      const isPublicOrAuthEndpoint =
+        req.url.includes('/auth/login') ||
+        req.url.includes('/auth/register') ||
+        req.url.includes('/shared/');
 
       if (
-        !isAuthEndpoint &&
+        !isPublicOrAuthEndpoint &&
         error instanceof HttpErrorResponse &&
         error.status === 401 &&
         authService.currentUser !== null
