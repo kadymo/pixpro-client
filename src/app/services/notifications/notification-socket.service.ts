@@ -14,6 +14,7 @@ import {
 import {
   type ClientWsFrame,
   type ImageStatusUpdatedEvent,
+  type JobProgressedEvent,
   type JobStatusChangedEvent,
   type RealtimeNotificationEvent,
   type ServerWsFrame,
@@ -61,6 +62,9 @@ export class NotificationSocketService implements OnDestroy {
     ),
   );
 
+  private readonly jobProgressedSubject = new Subject<JobProgressedEvent>();
+  readonly jobProgressed$ = this.jobProgressedSubject.asObservable();
+
   private readonly reconnectedSubject = new Subject<void>();
   readonly reconnected$ = this.reconnectedSubject.asObservable();
 
@@ -107,6 +111,7 @@ export class NotificationSocketService implements OnDestroy {
     this.authSub = null;
     this.disconnect();
     this.eventsSubject.complete();
+    this.jobProgressedSubject.complete();
     this.reconnectedSubject.complete();
     this.fallbackSubject.complete();
   }
@@ -191,6 +196,12 @@ export class NotificationSocketService implements OnDestroy {
       if (wasInFallback) {
         this.reconnectedSubject.next();
       }
+      return;
+    }
+
+    if (frame.type === 'job.progressed') {
+      // US-3.3: quadro efêmero — não atualiza lastNotificationId nem dispara toasts.
+      this.jobProgressedSubject.next(frame);
       return;
     }
 

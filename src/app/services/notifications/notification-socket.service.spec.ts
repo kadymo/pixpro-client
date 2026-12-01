@@ -206,4 +206,45 @@ describe('NotificationSocketService (US-3.1 / US-3.2)', () => {
       jasmine.stringContaining('recusado'),
     );
   });
+
+  it('encaminha job.progressed em jobProgressed$ sem alterar lastNotificationId nem emitir em events$', () => {
+    const service = TestBed.inject(NotificationSocketService);
+    const receivedProgress: number[] = [];
+    const receivedStatusEvents: string[] = [];
+
+    service.jobProgressed$.subscribe((evt) =>
+      receivedProgress.push(evt.payload.progress),
+    );
+    service.events$.subscribe((evt) => receivedStatusEvents.push(evt.type));
+
+    user$.next(signedInUser);
+    incoming$.next({ type: 'connection.ready', userId: 'user-1' });
+    incoming$.next({
+      type: 'job.status_changed',
+      id: '42',
+      occurredAt: '2026-12-01T10:00:00Z',
+      payload: {
+        jobId: 'job-1',
+        imageId: 'img-1',
+        userId: 'user-1',
+        currentStatus: 'PROCESSING',
+      },
+    });
+    incoming$.next({
+      type: 'job.progressed',
+      id: 'ephemeral-progress-id',
+      occurredAt: '2026-12-01T10:00:01Z',
+      payload: {
+        jobId: 'job-1',
+        imageId: 'img-1',
+        userId: 'user-1',
+        progress: 60,
+        occurredAt: '2026-12-01T10:00:01Z',
+      },
+    });
+
+    expect(receivedProgress).toEqual([60]);
+    expect(receivedStatusEvents).toEqual(['job.status_changed']);
+    expect(service.lastNotificationId()).toBe('42');
+  });
 });

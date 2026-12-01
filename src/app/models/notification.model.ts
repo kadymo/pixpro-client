@@ -31,6 +31,22 @@ export interface ImageStatusUpdatedEvent {
   payload: RealtimeNotificationPayload;
 }
 
+export interface JobProgressedPayload {
+  jobId: string;
+  imageId: string;
+  userId: string;
+  progress: number;
+  occurredAt: string;
+}
+
+export interface JobProgressedEvent {
+  type: 'job.progressed';
+  id: string;
+  occurredAt: string;
+  correlationId?: string;
+  payload: JobProgressedPayload;
+}
+
 export type RealtimeNotificationEvent =
   | JobStatusChangedEvent
   | ImageStatusUpdatedEvent;
@@ -53,6 +69,7 @@ export interface WsErrorFrame {
 export type ServerWsFrame =
   | ConnectionReadyFrame
   | RealtimeNotificationEvent
+  | JobProgressedEvent
   | PongFrame
   | WsErrorFrame;
 
