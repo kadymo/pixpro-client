@@ -157,10 +157,11 @@ export class ImageService {
       take(1),
     );
   }
-  getImage(id: string): Observable<ImageDetail> {
+  getImage(id: string, options?: { refresh?: boolean }): Observable<ImageDetail> {
+    const params = options?.refresh ? new HttpParams().set('refresh', '1') : undefined;
     return this.http.get<ImageDetail>(
       `${this.apiUrl}/${encodeURIComponent(id)}`,
-      { headers: this.authHeaders() },
+      { headers: this.authHeaders(), ...(params ? { params } : {}) },
     );
   }
 

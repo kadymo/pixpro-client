@@ -60,6 +60,7 @@ export interface ImageResult {
   modelId: string | null;
   modelType: AiModelType | null;
   thumbnailUrl: string;
+  previewUrl?: string;
   mimeType: string | null;
   sizeBytes: number | null;
   width: number | null;
@@ -69,6 +70,7 @@ export interface ImageResult {
 }
 
 export interface ImageDetail extends ImageSummary {
+  previewUrl?: string;
   results: ImageResult[];
 }
 
