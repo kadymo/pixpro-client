@@ -22,7 +22,7 @@ const classes: Record<ImageStatus, string> = {
       [class]="classes[status()]"
     >
       <span [tAnimateOnChange]="status()" tAnimateClass="t-text-swap">
-        {{ labels[status()] }}
+        {{ status() === 'PROCESSING' ? 'Processando…' : labels[status()] }}
       </span>
     </span>
   `,
