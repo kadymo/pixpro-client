@@ -31,7 +31,7 @@
         [attr.aria-invalid]="
           form.controls.name.touched && form.controls.name.invalid
         "
-        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+        class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
         [class.border-red-400]="form.controls.name.touched && form.controls.name.invalid"
       />
 
@@ -67,7 +67,7 @@
           form.controls.description.touched &&
           form.controls.description.invalid
         "
-        class="w-full resize-y rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+        class="w-full resize-y rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
         [class.border-red-400]="form.controls.description.touched && form.controls.description.invalid"
       ></textarea>
 
@@ -91,7 +91,7 @@
     <div class="flex flex-wrap gap-2">
       <button
         type="submit"
-        class="flex-1 sm:flex-initial rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
+        class="flex-1 sm:flex-initial rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
       >
         <span [tAnimateOnChange]="saving()" tAnimateClass="t-text-swap">
           {{ saving() ? 'Salvando...' : 'Salvar' }}
@@ -101,7 +101,7 @@
       <button
         type="button"
         (click)="cancel()"
-        class="flex-1 sm:flex-initial rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm hover:bg-neutral-50 disabled:opacity-50 t-press"
+        class="flex-1 sm:flex-initial rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs hover:bg-neutral-50 disabled:opacity-50 t-press"
       >
         Cancelar
       </button>

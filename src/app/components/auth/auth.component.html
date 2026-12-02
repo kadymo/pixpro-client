@@ -10,7 +10,7 @@
       <button
         type="button"
         (click)="setMode('login')"
-        class="flex-1 pb-2 text-sm font-medium transition-colors border-b-2 text-center inline-flex items-center justify-center gap-1.5"
+        class="flex-1 pb-2 text-xs font-medium transition-colors border-b-2 text-center inline-flex items-center justify-center gap-1.5"
         [class.border-neutral-900]="mode === 'login'"
         [class.text-neutral-900]="mode === 'login'"
         [class.border-transparent]="mode !== 'login'"
@@ -22,7 +22,7 @@
       <button
         type="button"
         (click)="setMode('register')"
-        class="flex-1 pb-2 text-sm font-medium transition-colors border-b-2 text-center inline-flex items-center justify-center gap-1.5"
+        class="flex-1 pb-2 text-xs font-medium transition-colors border-b-2 text-center inline-flex items-center justify-center gap-1.5"
         [class.border-neutral-900]="mode === 'register'"
         [class.text-neutral-900]="mode === 'register'"
         [class.border-transparent]="mode !== 'register'"
@@ -73,7 +73,7 @@
                 placeholder="Seu nome"
                 [required]="mode === 'register'"
                 [disabled]="mode !== 'register'"
-                class="w-full pl-9 pr-3 py-2 text-sm bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
+                class="w-full pl-9 pr-3 py-2 text-xs bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
               />
             </div>
           </div>
@@ -96,7 +96,7 @@
             [(ngModel)]="email"
             placeholder="seu@email.com"
             required
-            class="w-full pl-9 pr-3 py-2 text-sm bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
+            class="w-full pl-9 pr-3 py-2 text-xs bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
           />
         </div>
       </div>
@@ -117,7 +117,7 @@
             [(ngModel)]="password"
             placeholder="••••••••"
             required
-            class="w-full pl-9 pr-3 py-2 text-sm bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
+            class="w-full pl-9 pr-3 py-2 text-xs bg-neutral-50/50 border border-neutral-200 rounded-lg focus:outline-none focus:border-neutral-900 focus:bg-white transition-colors"
           />
         </div>
       </div>

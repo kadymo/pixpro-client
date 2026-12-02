@@ -51,7 +51,7 @@
               placeholder="Buscar nesta página"
               [value]="search()"
               (input)="setSearch($event)"
-              class="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+              class="w-full rounded-lg border border-neutral-300 bg-white py-2 pl-9 pr-3 text-xs text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
             />
           </div>
         </label>
@@ -72,7 +72,7 @@
 
         <div class="flex min-w-0 w-full lg:w-auto lg:min-w-[205px] flex-col gap-1.5">
           <label for="gallery-tag-filter" class="text-sm font-medium text-neutral-700">
-            Etiqueta
+            Tags
           </label>
 
           <app-select
@@ -80,6 +80,7 @@
             [options]="tagOptions()"
             [value]="tag() ?? ''"
             [disabled]="loading()"
+            prefixIcon="lucideTag"
             (valueChange)="setTag($event)"
           />
         </div>
@@ -94,7 +95,7 @@
             [attr.aria-pressed]="viewMode() === 'grid'"
             [class.bg-neutral-100]="viewMode() === 'grid'"
             (click)="viewMode.set('grid')"
-            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 t-press"
           >
             <ng-icon name="lucideLayoutGrid" size="15" aria-hidden="true" />
             <span>Grade</span>
@@ -105,7 +106,7 @@
             [attr.aria-pressed]="viewMode() === 'list'"
             [class.bg-neutral-100]="viewMode() === 'list'"
             (click)="viewMode.set('list')"
-            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
+            class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 t-press"
           >
             <ng-icon name="lucideList" size="15" aria-hidden="true" />
             <span>Lista</span>
@@ -144,7 +145,7 @@
               <button
                 type="button"
                 (click)="clearProcessingSelection()"
-                class="t-panel-reveal text-center sm:text-left text-sm font-medium text-neutral-600 underline hover:text-neutral-900"
+                class="t-panel-reveal text-center sm:text-left text-xs font-medium text-neutral-600 underline hover:text-neutral-900"
               >
                 Limpar seleção de IA
               </button>
@@ -154,7 +155,7 @@
               type="button"
               (click)="openBatchProcessPanel()"
               [disabled]="loading() || selectedProcessingImages().length === 0"
-              class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
+              class="inline-flex w-full sm:w-auto items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
             >
               <ng-icon name="lucideSparkles" size="14" aria-hidden="true" />
               <span>Processar selecionadas (<span [tAnimateOnChange]="selectedProcessingImages().length" tAnimateClass="t-number-pop">{{ selectedProcessingImages().length }}</span>)</span>
@@ -245,7 +246,7 @@
             <button
               type="button"
               (click)="loadImages()"
-              class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-100 t-press"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-100 t-press"
             >
               <ng-icon name="lucideRefreshCw" size="14" aria-hidden="true" />
               <span>Tentar novamente</span>
@@ -412,7 +413,7 @@
               type="button"
               [disabled]="!pagination.hasPrev"
               (click)="loadImages(pagination.page - 1)"
-              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
+              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
             >
               <ng-icon name="lucideChevronLeft" size="15" aria-hidden="true" />
               <span>Anterior</span>
@@ -428,7 +429,7 @@
               type="button"
               [disabled]="!pagination.hasNext"
               (click)="loadImages(pagination.page + 1)"
-              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
+              class="inline-flex items-center gap-1 rounded-lg border border-neutral-300 bg-white px-2.5 sm:px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50 t-press"
             >
               <span>Próxima</span>
               <ng-icon name="lucideChevronRight" size="15" aria-hidden="true" />
@@ -474,7 +475,7 @@
               type="button"
               autofocus
               (click)="previewDialog.close()"
-              class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-2 text-xs sm:text-sm font-medium text-neutral-700 hover:bg-neutral-50 t-press"
+              class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg border border-neutral-300 px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 t-press"
             >
               <ng-icon name="lucideX" size="15" aria-hidden="true" />
               <span>Fechar</span>
@@ -562,9 +563,9 @@
           <form
             (submit)="$event.preventDefault(); saveTags()"
             class="space-y-3 border-b border-neutral-200 bg-neutral-50 px-3.5 sm:px-4 py-3"
-            aria-label="Etiquetas da imagem"
+            aria-label="Tags da imagem"
           >
-            <ul class="flex flex-wrap items-center gap-1.5" aria-label="Etiquetas selecionadas">
+            <ul class="flex flex-wrap items-center gap-1.5" aria-label="Tags selecionadas">
               @for (tag of draftTags(); track tag) {
                 <li class="t-badge-pop inline-flex max-w-full items-center gap-1 rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs font-medium text-neutral-800">
                   <span class="break-all">{{ tag }}</span>
@@ -572,7 +573,7 @@
                     type="button"
                     (click)="removeTag(tag)"
                     [disabled]="savingTags()"
-                    [attr.aria-label]="'Remover etiqueta ' + tag"
+                    [attr.aria-label]="'Remover tag ' + tag"
                     class="rounded-full p-1 hover:bg-neutral-100 disabled:opacity-50 transition-colors"
                   >
                     <ng-icon name="lucideX" size="12" aria-hidden="true" />
@@ -582,7 +583,7 @@
             </ul>
 
             <label for="gallery-tag-input" class="block text-xs font-semibold text-neutral-800">
-              Etiquetas (<span [tAnimateOnChange]="draftTags().length" tAnimateClass="t-number-pop">{{ draftTags().length }}</span>/20)
+              Tags (<span [tAnimateOnChange]="draftTags().length" tAnimateClass="t-number-pop">{{ draftTags().length }}</span>/20)
             </label>
 
             <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
@@ -590,7 +591,7 @@
                 id="gallery-tag-input"
                 type="text"
                 list="gallery-tag-suggestions"
-                placeholder="Digite ou selecione uma etiqueta"
+                placeholder="Digite ou selecione uma tag"
                 [value]="tagInput()"
                 [disabled]="savingTags()"
                 (input)="tagInput.set($any($event.target).value); tagError.set(null)"
@@ -598,7 +599,7 @@
                 [tAnimateOnChange]="tagError()"
                 tAnimateClass="t-error-shake"
                 [tAnimateTruthyOnly]="true"
-                class="min-w-0 w-full sm:min-w-52 sm:flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+                class="min-w-0 w-full sm:min-w-52 sm:flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
                 [class.border-red-400]="!!tagError()"
               />
 
@@ -626,7 +627,7 @@
                   class="flex-1 sm:flex-initial rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-800 disabled:opacity-50 t-press"
                 >
                   <span [tAnimateOnChange]="savingTags()" tAnimateClass="t-text-swap">
-                    {{ savingTags() ? 'Salvando…' : 'Salvar etiquetas' }}
+                    {{ savingTags() ? 'Salvando…' : 'Salvar tags' }}
                   </span>
                 </button>
               </div>

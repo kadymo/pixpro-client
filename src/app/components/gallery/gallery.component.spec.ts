@@ -364,7 +364,7 @@ describe('GalleryComponent', () => {
     component.saveTags();
     expect(service.replaceTags).toHaveBeenCalledWith(image.id, ['viagem']);
     expect(service.waitForTags).toHaveBeenCalledWith(image.id, ['viagem']);
-    expect(component.tagMessage()).toBe('Etiquetas salvas.');
+    expect(component.tagMessage()).toBe('Tags salvas.');
     expect(component.tagOptions()).toContain({ value: 'viagem', label: 'viagem (1)' });
 
     component.setTag('viagem');

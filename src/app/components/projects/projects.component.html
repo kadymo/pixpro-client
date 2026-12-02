@@ -32,7 +32,7 @@
           type="button"
           (click)="back()"
           [disabled]="organizing()"
-          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm font-medium disabled:opacity-50"
+          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs font-medium disabled:opacity-50"
         >
           Voltar aos projetos
         </button>
@@ -49,7 +49,7 @@
           type="button"
           (click)="selectPage()"
           [disabled]="organizing() || imagesLoading() || images().length === 0"
-          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm disabled:opacity-50"
+          class="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs disabled:opacity-50"
         >
           Selecionar esta página
         </button>
@@ -59,7 +59,7 @@
             type="button"
             (click)="clearSelection()"
             [disabled]="organizing()"
-            class="text-sm font-medium underline disabled:opacity-50"
+            class="text-xs font-medium underline disabled:opacity-50"
           >
             Limpar seleção
           </button>
@@ -83,7 +83,7 @@
             type="button"
             (click)="retryImages()"
             [disabled]="organizing()"
-            class="text-sm font-medium text-red-700 underline disabled:opacity-50"
+            class="text-xs font-medium text-red-700 underline disabled:opacity-50"
           >
             Tentar novamente
           </button>
@@ -109,7 +109,7 @@
               <button
                 type="button"
                 (click)="openUnassigned()"
-                class="mt-3 text-sm font-medium underline"
+                class="mt-3 text-xs font-medium underline"
               >
                 Organizar imagens sem projeto
               </button>
@@ -179,7 +179,7 @@
               type="button"
               (click)="changePage(pagination.page - 1)"
               [disabled]="organizing() || !pagination.hasPrev"
-              class="rounded-lg border border-neutral-300 px-3 py-2 text-sm disabled:opacity-50"
+              class="rounded-lg border border-neutral-300 px-3 py-2 text-xs disabled:opacity-50"
             >
               Anterior
             </button>
@@ -192,7 +192,7 @@
               type="button"
               (click)="changePage(pagination.page + 1)"
               [disabled]="organizing() || !pagination.hasNext"
-              class="rounded-lg border border-neutral-300 px-3 py-2 text-sm disabled:opacity-50"
+              class="rounded-lg border border-neutral-300 px-3 py-2 text-xs disabled:opacity-50"
             >
               Próxima
             </button>
@@ -218,7 +218,7 @@
             type="button"
             autofocus
             (click)="closePreview()"
-            class="rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+            class="rounded-lg border border-neutral-300 px-3 py-2 text-xs"
           >
             Fechar
           </button>
@@ -248,7 +248,7 @@
               type="button"
               (click)="prepareMoveFromPreview()"
               [disabled]="organizing()"
-              class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
             >
               Mover para projeto
             </button>
@@ -267,7 +267,7 @@
             type="button"
             (click)="reloadProjects()"
             [disabled]="loading()"
-            class="text-sm font-medium underline disabled:opacity-50"
+            class="text-xs font-medium underline disabled:opacity-50"
           >
             Atualizar
           </button>
@@ -276,7 +276,7 @@
             type="button"
             (click)="openCreate()"
             [disabled]="editorOpen() || !!deleteTarget()"
-            class="rounded-lg bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            class="rounded-lg bg-neutral-900 px-4 py-2 text-xs font-medium text-white disabled:opacity-50"
           >
             Novo projeto
           </button>
@@ -322,7 +322,7 @@
           <button
             type="button"
             (click)="reloadProjects()"
-            class="text-sm font-medium text-red-700 underline"
+            class="text-xs font-medium text-red-700 underline"
           >
             Tentar novamente
           </button>
@@ -376,7 +376,7 @@
                 (click)="openEdit(project)"
                 [disabled]="editorOpen() || !!deleteTarget()"
                 [attr.aria-label]="'Editar projeto ' + project.name"
-                class="text-sm font-medium text-neutral-600 disabled:opacity-50"
+                class="text-xs font-medium text-neutral-600 disabled:opacity-50"
               >
                 Editar
               </button>
@@ -386,7 +386,7 @@
                 (click)="openDelete(project)"
                 [disabled]="editorOpen() || !!deleteTarget()"
                 [attr.aria-label]="'Excluir projeto ' + project.name"
-                class="text-sm font-medium text-red-700 disabled:opacity-50"
+                class="text-xs font-medium text-red-700 disabled:opacity-50"
               >
                 Excluir
               </button>

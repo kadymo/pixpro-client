@@ -110,14 +110,14 @@
           <input [id]="'param-' + param.name" type="number" [formControlName]="param.name"
             [attr.min]="param.minimum ?? null" [attr.max]="param.maximum ?? null"
             [attr.step]="param.type === 'integer' ? 1 : 0.05"
-            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
             [class.border-red-400]="!!getFieldError(param)" />
           } @else {
           <label [for]="'param-' + param.name" class="block text-xs font-medium text-neutral-800">
             {{ param.label }}
           </label>
           <input [id]="'param-' + param.name" type="text" [formControlName]="param.name"
-            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-sm text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
+            class="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-900 transition-colors focus:border-neutral-900 focus:outline-none focus:ring-2 focus:ring-neutral-900/10"
             [class.border-red-400]="!!getFieldError(param)" />
           }
 

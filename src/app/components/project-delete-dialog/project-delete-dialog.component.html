@@ -94,7 +94,7 @@
       autofocus
       (click)="cancel()"
       [disabled]="deleting()"
-      class="w-full sm:w-auto rounded-lg border border-neutral-300 px-4 py-2.5 sm:py-2 text-sm font-medium hover:bg-neutral-50 disabled:opacity-50 t-press"
+      class="w-full sm:w-auto rounded-lg border border-neutral-300 px-4 py-2.5 sm:py-2 text-xs font-medium hover:bg-neutral-50 disabled:opacity-50 t-press"
     >
       Cancelar
     </button>
@@ -103,7 +103,7 @@
       type="button"
       (click)="confirm()"
       [disabled]="deleting() || !policy()"
-      class="w-full sm:w-auto rounded-lg bg-red-700 px-4 py-2.5 sm:py-2 text-sm font-medium text-white hover:bg-red-800 disabled:opacity-50 t-press"
+      class="w-full sm:w-auto rounded-lg bg-red-700 px-4 py-2.5 sm:py-2 text-xs font-medium text-white hover:bg-red-800 disabled:opacity-50 t-press"
     >
       <span [tAnimateOnChange]="deleting()" tAnimateClass="t-text-swap">
         {{ deleting() ? 'Excluindo...' : 'Excluir projeto' }}

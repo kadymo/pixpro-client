@@ -47,6 +47,7 @@ import {
   lucideSearch,
   lucideShare2,
   lucideSparkles,
+  lucideTag,
   lucideX,
 } from '@ng-icons/lucide';
 import { AiModelType, JobAcceptedResponse } from '../../api/generated/openapi.types';
@@ -132,6 +133,7 @@ function isAiModelType(value: unknown): value is AiModelType {
       lucideExternalLink,
       lucideRefreshCw,
       lucideShare2,
+      lucideTag,
     }),
   ],
   templateUrl: './gallery.component.html',
@@ -172,7 +174,7 @@ export class GalleryComponent {
     const catalog = this.tagCatalog();
     const activeTag = this.tag();
     return [
-      { value: '', label: 'Todas as etiquetas' },
+      { value: '', label: 'Todas as tags' },
       ...catalog.map(({ tag, imageCount }) => ({ value: tag, label: `${tag} (${imageCount})` })),
       ...(activeTag && !catalog.some(({ tag }) => tag === activeTag)
         ? [{ value: activeTag, label: activeTag }]
@@ -629,15 +631,15 @@ export class GalleryComponent {
     const tag = this.tagInput().trim().toLowerCase();
     const draft = this.draftTags();
     if (!tag || [...tag].length > 30) {
-      this.tagError.set('A etiqueta deve ter de 1 a 30 caracteres.');
+      this.tagError.set('A tag deve ter de 1 a 30 caracteres.');
       return false;
     }
     if (draft.includes(tag)) {
-      this.tagError.set('Essa etiqueta já foi adicionada.');
+      this.tagError.set('Essa tag já foi adicionada.');
       return false;
     }
     if (draft.length >= 20) {
-      this.tagError.set('Cada imagem pode ter até 20 etiquetas.');
+      this.tagError.set('Cada imagem pode ter até 20 tags.');
       return false;
     }
     this.draftTags.set([...draft, tag]);
@@ -688,11 +690,11 @@ export class GalleryComponent {
       .subscribe({
         next: (projected) => {
           this.tagMessage.set(projected
-            ? 'Etiquetas salvas.'
-            : 'Etiquetas salvas. A galeria ainda está sincronizando.');
+            ? 'Tags salvas.'
+            : 'Tags salvas. A galeria ainda está sincronizando.');
           this.pageRequests.next({ page: this.requestedPage, preserveExisting: true });
         },
-        error: () => this.tagError.set('Não foi possível salvar as etiquetas. Tente novamente.'),
+        error: () => this.tagError.set('Não foi possível salvar as tags. Tente novamente.'),
       });
   }
 
